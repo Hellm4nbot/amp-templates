@@ -1,0 +1,10 @@
+[
+  {
+    "UpdateStageName": "Outils Coodsz TAOM (release GitHub, empreinte verifiee)",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "Executable",
+    "UpdateSourceData": "/bin/bash",
+    "UpdateSourceArgs": "-c \"mkdir -p \\\"{{$FullRootDir}}\\\" || exit 1; cd \\\"{{$FullRootDir}}\\\" || exit 1; for f in bannerlord-taom-vnc-update.sh bannerlord-taom-vnc-start.sh; do curl -fsSL \\\"https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/$f\\\" -o \\\"$f\\\" || { echo \\\"telechargement de $f impossible\\\"; exit 1; }; chmod +x \\\"$f\\\"; done; COODSZ_TOOL_TAG='{{ToolTag}}' COODSZ_TOOL_SHA256='{{ToolSha256}}' bash ./bannerlord-taom-vnc-update.sh .\"",
+    "SkipOnFailure": false
+  }
+]
