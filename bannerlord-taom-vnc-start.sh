@@ -1,5 +1,5 @@
 #!/bin/bash
-# Lance l'outil Coodsz TAOM 1.2.24 dans l'ecran virtuel monte par l'image coodsz-amp:amp3.
+# Lance l'outil Coodsz TAOM dans l'ecran virtuel monte par l'image coodsz-amp:amp3.
 # Template : bannerlord-taom-vnc (Bannerlord TAOM, interface graphique par noVNC).
 #
 # Execute par l'agent AMP 3 avec les variables du template : DISPLAY=:99,
