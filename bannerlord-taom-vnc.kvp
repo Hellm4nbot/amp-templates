@@ -20,3 +20,14 @@ App.PrimaryApplicationPortRef=GamePort
 App.SteamForceLoginPrompt=True
 App.UpdateSources=@IncludeJson[bannerlord-taom-vncupdates.json]
 App.RunnableAsRoot=false
+App.HasReadableConsole=True
+App.HasWriteableConsole=True
+App.ApplicationReadyMode=RegexMatch
+Console.AppReadyRegex=^.*coop server up, waiting for clients.*$
+Console.UserJoinRegex=^.*@DS@\{"ev":"players","list":\[\{"id":(?<sessionid>\d+),"name":"(?<username>[^"(][^"]*)","joining":false,"state":"[^"]*","addr":"(?<endpoint>[^"]+)".*$
+Console.UserLeaveRegex=^.*\[DedicatedServer\] player disconnected: peer (?<sessionid>\d+).*$
+Console.MetricsRegex=^.*\[DedicatedServer\] pulse: .*\bplayers=(?<Connected_Peers>\d+)\b.*$
+Console.FilterMatchRegex=
+Console.FilterMatchReplacement=
+Console.SuppressLogAtStart=False
+Console.UserActions={}
