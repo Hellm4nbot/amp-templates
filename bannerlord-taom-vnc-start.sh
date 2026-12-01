@@ -724,6 +724,87 @@ surveiller_partage() {
 }
 surveiller_partage >/dev/null 2>&1 &
 
+# --- 5b-ter. Dossier de jeu pour l'outil (archives fournies par URL) ---------
+# L'outil ne fabrique un serveur 1.5.7 qu'a partir du TAOM installe dans un
+# dossier de jeu : il n'embarque que son prereglage 1.4.8. On lui prepare donc ce
+# dossier depuis des archives fournies par URL, sans jamais toucher a l'outil.
+# Format d'un champ : URL ou URL|sha256. Telechargement unique, extraction une
+# fois (marqueur), et tout atterrit sous Documents : les dialogues de l'outil s'y
+# ouvrent, donc l'operateur designe le dossier sans avoir a taper un chemin.
+aplatir() {
+    local d="$1"
+    local entrees seul
+    entrees="$(find "$d" -mindepth 1 -maxdepth 1 2>/dev/null | wc -l)"
+    seul="$(find "$d" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | head -1)"
+    if [ "$entrees" = "1" ] && [ -n "$seul" ]; then
+        mv "$seul"/* "$seul"/.[!.]* "$d"/ 2>/dev/null
+        rmdir "$seul" 2>/dev/null
+    fi
+}
+
+preparer_jeu() {
+    local champ="$1" dest="$2" etiquette="$3"
+    [ -n "$champ" ] || return 0
+    local url sha nom arch marqueur obtenu
+    url="${champ%%|*}"
+    sha=""
+    [ "$champ" != "$url" ] && sha="${champ#*|}"
+    sha="$(printf '%s' "$sha" | tr 'A-Z' 'a-z')"
+    nom="$(basename "${url%%\?*}")"
+    [ -n "$nom" ] || { log "jeu : URL sans nom de fichier ($etiquette)"; return 0; }
+    arch="$ARCHIVES/$nom"
+    marqueur="$dest/.pose-$nom"
+    if [ -f "$marqueur" ]; then
+        log "jeu : $etiquette deja en place"
+        return 0
+    fi
+    if [ ! -s "$arch" ]; then
+        log "jeu : telechargement de $etiquette ($nom)"
+        if ! curl -fsSL --retry 3 --retry-delay 5 -C - -o "$arch.part" "$url"; then
+            log "jeu : echec du telechargement de $etiquette"
+            rm -f "$arch.part"
+            return 0
+        fi
+        mv "$arch.part" "$arch"
+    fi
+    if [ -n "$sha" ]; then
+        obtenu="$(sha256sum "$arch" | cut -d' ' -f1)"
+        if [ "$obtenu" != "$sha" ]; then
+            log "jeu : empreinte incorrecte pour $etiquette (attendue ${sha:0:12}, obtenue ${obtenu:0:12}) : archive ecartee"
+            rm -f "$arch"
+            return 0
+        fi
+        log "jeu : empreinte verifiee pour $etiquette"
+    fi
+    mkdir -p "$dest" 2>/dev/null
+    log "jeu : extraction de $etiquette (plusieurs minutes possibles)"
+    case "$nom" in
+        *.7z)   7z x -y -o"$dest" "$arch" >/tmp/jeu-extraction.log 2>&1 ;;
+        *.zip)  unzip -q -o "$arch" -d "$dest" >/tmp/jeu-extraction.log 2>&1 ;;
+        *)      log "jeu : format inconnu pour $nom, archive laissee telle quelle"; return 0 ;;
+    esac
+    if [ $? -ne 0 ]; then
+        log "jeu : echec de l'extraction de $etiquette, voir /tmp/jeu-extraction.log"
+        return 0
+    fi
+    aplatir "$dest"
+    touch "$marqueur" 2>/dev/null
+    log "jeu : $etiquette en place dans ${dest#$ROOT/}"
+}
+
+preparer_tout_le_jeu() {
+    ARCHIVES="$ROOT/data/.archives"
+    mkdir -p "$ARCHIVES" 2>/dev/null
+    preparer_jeu "${COODSZ_JEU_ARCHIVE:-}"  "$ROOT/data/partage/jeu"     "modules du jeu"
+    preparer_jeu "${COODSZ_TAOM_ARCHIVE:-}" "$ROOT/data/partage/jeu"     "TAOM"
+    preparer_jeu "${COODSZ_COOP_ARCHIVE:-}" "$ROOT/data/partage/coop018" "serveur dedie Coop"
+    if [ -n "${COODSZ_JEU_ARCHIVE:-}${COODSZ_TAOM_ARCHIVE:-}${COODSZ_COOP_ARCHIVE:-}" ]; then
+        log "jeu : dossier pret pour « Preparer le serveur » : Documents/jeu et Documents/coop018"
+    fi
+}
+preparer_tout_le_jeu &
+
+
 
 # 5c. Attente du choix de sauvegarde, 40 s au plus.
 lit_save_actif() {
