@@ -96,6 +96,22 @@
   "EnumValues": {}
  },
  {
+  "DisplayName": "Modules Coop 0.1.8 (URL|sha256)",
+  "Category": "Coodsz TAOM:stadia_controller",
+  "Subcategory": "Interface:settings:1",
+  "Description": "BannerlordCoop-v0.1.8.zip (13 Mo), decompresse dans Documents/jeu/Modules : le dossier Coop doit se trouver a Modules\\Coop\\SubModule.xml, c'est ce que verifie le jeu. Coop 0.1.8 n'est pas sur le Workshop, il vient de la release GitHub de Bannerlord Coop. Format URL ou URL|sha256.",
+  "Keywords": "coop,modules,client,url,version",
+  "FieldName": "CoopClientArchive",
+  "InputType": "text",
+  "ParamFieldName": "$.CoopClientArchive",
+  "IncludeInCommandLine": false,
+  "ExcludeFromImport": false,
+  "DefaultValue": "",
+  "Placeholder": "https://.../BannerlordCoop-v0.1.8.zip|e04fa86a...",
+  "Required": false,
+  "EnumValues": {}
+ },
+ {
   "DisplayName": "Server Autostart",
   "Category": "Coodsz TAOM:stadia_controller",
   "Subcategory": "Interface:settings:1",

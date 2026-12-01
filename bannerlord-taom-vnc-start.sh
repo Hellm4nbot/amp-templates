@@ -798,7 +798,8 @@ preparer_tout_le_jeu() {
     preparer_jeu "${COODSZ_JEU_ARCHIVE:-}"  "$ROOT/data/partage/jeu"     "modules du jeu"
     preparer_jeu "${COODSZ_TAOM_ARCHIVE:-}" "$ROOT/data/partage/jeu"     "TAOM"
     preparer_jeu "${COODSZ_COOP_ARCHIVE:-}" "$ROOT/data/partage/coop018" "serveur dedie Coop"
-    if [ -n "${COODSZ_JEU_ARCHIVE:-}${COODSZ_TAOM_ARCHIVE:-}${COODSZ_COOP_ARCHIVE:-}" ]; then
+    preparer_jeu "${COODSZ_COOPCLIENT_ARCHIVE:-}" "$ROOT/data/partage/jeu/Modules" "modules Coop 0.1.8"
+    if [ -n "${COODSZ_JEU_ARCHIVE:-}${COODSZ_TAOM_ARCHIVE:-}${COODSZ_COOP_ARCHIVE:-}${COODSZ_COOPCLIENT_ARCHIVE:-}" ]; then
         log "jeu : dossier pret pour « Preparer le serveur » : Documents/jeu et Documents/coop018"
     fi
 }
