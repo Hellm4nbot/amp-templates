@@ -568,6 +568,59 @@ else:
 PYV
 
 log "lancement de $EXE"
+
+# --- 4b. Sauvegardes fournies par URL ---------------------------------------
+# L'outil ne sait pas televerser : il ouvre une fenetre de choix de fichier sur
+# le profil Wine. On depose donc les sauvegardes la ou cette fenetre s'ouvre,
+# dans Documents. Le panneau accepte une liste separee par des points-virgules,
+# chaque entree URL ou URL|sha256.
+preparer_sauvegardes() {
+    [ -n "${COODSZ_SAVES:-}" ] || return 0
+    SAVES_WINE="$WINEPREFIX/drive_c/users/$UTILISATEUR_WINE_NOM/Documents/Mount and Blade II Bannerlord/Game Saves"
+    if ! mkdir -p "$SAVES_WINE" 2>/dev/null; then
+        log "sauvegardes : dossier impossible a creer ($SAVES_WINE)"
+        return 0
+    fi
+    log "sauvegardes : depot dans ${SAVES_WINE##*/drive_c/}"
+    COODSZ_SAVES="$COODSZ_SAVES" DEST_SAVES="$SAVES_WINE" python3 - <<'PYSAVES'
+import hashlib, os, urllib.request
+dest = os.environ["DEST_SAVES"]
+brut = os.environ.get("COODSZ_SAVES", "").replace("\n", ";").replace("\r", ";")
+entrees = [e.strip() for e in brut.split(";") if e.strip()]
+for i, entree in enumerate(entrees, 1):
+    url, _, sha = entree.partition("|")
+    url, sha = url.strip(), sha.strip().lower()
+    nom = os.path.basename(url.split("?")[0].rstrip("/")) or "sauvegarde-%d.sav" % i
+    chemin = os.path.join(dest, nom)
+    if os.path.isfile(chemin) and os.path.getsize(chemin) > 0:
+        if not sha:
+            print("[coodsz] sauvegarde deja presente : %s" % nom)
+            continue
+        if hashlib.sha256(open(chemin, "rb").read()).hexdigest() == sha:
+            print("[coodsz] sauvegarde deja presente et verifiee : %s" % nom)
+            continue
+        print("[coodsz] %s ne correspond plus a l empreinte : retelechargement" % nom)
+    try:
+        print("[coodsz] telechargement : %s" % nom)
+        tmp = chemin + ".part"
+        urllib.request.urlretrieve(url, tmp)
+        if sha:
+            obtenu = hashlib.sha256(open(tmp, "rb").read()).hexdigest()
+            if obtenu != sha:
+                os.remove(tmp)
+                print("[coodsz] empreinte incorrecte pour %s (attendue %s, obtenue %s) : fichier ecarte"
+                      % (nom, sha[:12], obtenu[:12]))
+                continue
+        os.replace(tmp, chemin)
+        print("[coodsz] sauvegarde prete : %s (%.1f Mo)" % (nom, os.path.getsize(chemin) / 1048576.0))
+    except Exception as ex:
+        print("[coodsz] echec du telechargement de %s : %s" % (url, ex))
+PYSAVES
+    NOMBRE="$(find "$SAVES_WINE" -maxdepth 1 -name '*.sav' 2>/dev/null | wc -l)"
+    log "sauvegardes disponibles dans l'outil (« Parcourir ») : $NOMBRE"
+}
+preparer_sauvegardes
+
 cd "$(dirname "$EXE")" || exit 1
 
 # --- 5. Lancement du serveur Coop par le template (option) ---

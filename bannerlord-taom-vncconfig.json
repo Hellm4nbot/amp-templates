@@ -32,6 +32,22 @@
   "EnumValues": {}
  },
  {
+  "DisplayName": "Sauvegardes a fournir",
+  "Category": "Coodsz TAOM:stadia_controller",
+  "Subcategory": "Interface:settings:1",
+  "Description": "Une ou plusieurs sauvegardes deposees dans le dossier que la fenetre de l'outil ouvre par defaut (Documents/Mount and Blade II Bannerlord/Game Saves du profil Wine) : tu les choisis ensuite dans « Parcourir » — campagne existante, ou copie de sauvegarde de secours — sans rien televerser. Format : une entree par sauvegarde, separees par des points-virgules, chacune URL ou URL|sha256. L'empreinte est facultative mais recommandee : sans elle un fichier deja present n'est jamais retelecharge, avec elle il est compare et retelecharge s'il differe. Exemple : https://exemple.invalid/taom-depart.sav|d2e97346…4c61; https://exemple.invalid/backup2.sav",
+  "Keywords": "sauvegarde,save,campagne,monde,url,restauration",
+  "FieldName": "SavesUrl",
+  "InputType": "text",
+  "ParamFieldName": "$.SavesUrl",
+  "IncludeInCommandLine": false,
+  "ExcludeFromImport": false,
+  "DefaultValue": "",
+  "Placeholder": "https://…/taom-depart.sav|sha256; https://…/backup2.sav",
+  "Required": false,
+  "EnumValues": {}
+ },
+ {
   "DisplayName": "Server Autostart",
   "Category": "Coodsz TAOM:stadia_controller",
   "Subcategory": "Interface:settings:1",
