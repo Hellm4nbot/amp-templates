@@ -189,6 +189,28 @@ wine reg add "HKCU\\Software\\Microsoft\\Avalon.Graphics" /v DisableHWAccelerati
 # lancement : le preremplissage prend effet au demarrage suivant).
 SERVER_EXE="$ROOT/server/DedicatedServer/BannerlordCoopServer.exe"
 UTILISATEUR_WINE_NOM="$(id -un 2>/dev/null || echo amp)"
+
+# --- 3a-bis. Documents partages avec le panneau ------------------------------
+# L'outil exporte et importe par des boites de dialogue Windows qui s'ouvrent
+# dans Documents. Or l'onglet Fichiers d'AMP ne montre que le dossier de donnees
+# de l'instance : ce qui est ecrit dans le profil Wine est hors de portee. On
+# pointe donc Documents vers data/partage, visible dans le panneau — ce que
+# l'outil exporte (liste de mods, sauvegardes) y apparait, et ce qu'on y depose
+# se retrouve dans ses dialogues.
+PARTAGE="$ROOT/data/partage"
+DOCS_WINE="$WINEPREFIX/drive_c/users/$UTILISATEUR_WINE_NOM/Documents"
+mkdir -p "$PARTAGE" 2>/dev/null
+if [ -d "$DOCS_WINE" ] && [ ! -L "$DOCS_WINE" ]; then
+    # Deja un vrai dossier (profil existant) : on en reprend le contenu avant de
+    # le remplacer par le lien, sinon les fichiers deja exportes disparaitraient.
+    cp -a "$DOCS_WINE/." "$PARTAGE/" 2>/dev/null
+    rm -rf "$DOCS_WINE"
+fi
+if [ ! -L "$DOCS_WINE" ]; then
+    ln -sfn "$PARTAGE" "$DOCS_WINE" 2>/dev/null \
+        && log "Documents de l'outil partage avec le panneau : data/partage"
+fi
+
 # Le nouvel outil range ses donnees sous %LOCALAPPDATA%\Coodsz\TAOM (mesure sur
 # l'exe 1.2.24 : Coodsz/TAOM/Server et Coodsz/TAOM/payload). On prend le host.json
 # existant s'il y en a un, sinon l'emplacement attendu du TAOM : un prefixe neuf
@@ -676,6 +698,26 @@ wine "$EXE" >/tmp/coodsz-tool.log 2>&1 &
 TOOL_PID=$!
 trap 'kill "$TOOL_PID" 2>/dev/null' EXIT INT TERM
 log "outil lance en tache de fond (journal : /tmp/coodsz-tool.log)"
+
+# --- 5b-bis. Veille de partage ----------------------------------------------
+# Le dialogue d'export memorise son dernier dossier : si la liste de mods a ete
+# enregistree ailleurs que dans Documents (Bureau, dossier de l'outil), elle est
+# rapatriee dans data/partage pour rester recuperable depuis l'onglet Fichiers.
+surveiller_partage() {
+    while :; do
+        sleep 20
+        for f in $(find "$WINEPREFIX/drive_c/users" "$ROOT" -maxdepth 6 \
+                     -name '*mod-list*.json' -newermt '-1 hour' 2>/dev/null | head -5); do
+            DEST="$PARTAGE/${f##*/}"
+            [ "$f" = "$DEST" ] && continue
+            cmp -s "$f" "$DEST" 2>/dev/null && continue
+            cp -f "$f" "$DEST" 2>/dev/null \
+                && log "liste de mods rapatriee dans data/partage/${f##*/}"
+        done
+    done
+}
+surveiller_partage >/dev/null 2>&1 &
+
 
 # 5c. Attente du choix de sauvegarde, 40 s au plus.
 lit_save_actif() {
