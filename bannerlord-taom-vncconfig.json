@@ -90,7 +90,7 @@
   "ParamFieldName": "$.ToolTag",
   "IncludeInCommandLine": false,
   "ExcludeFromImport": false,
-  "DefaultValue": "v1.2.26",
+  "DefaultValue": "v1.2.27",
   "Placeholder": "latest",
   "Required": false,
   "EnumValues": {}
@@ -106,7 +106,7 @@
   "ParamFieldName": "$.ToolSha256",
   "IncludeInCommandLine": false,
   "ExcludeFromImport": false,
-  "DefaultValue": "8e566315ef8d43724ca86eecf171b3517ac11e3015203884978aae985e486ffb",
+  "DefaultValue": "c868687b1a05ddbd4bac36a500cfa3772687e60f5aee6863442918ce403804df",
   "Placeholder": "64 caracteres hexadecimaux",
   "Required": false,
   "EnumValues": {}

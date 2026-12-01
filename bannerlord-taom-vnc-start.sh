@@ -23,7 +23,13 @@ log() {
     return 0
 }
 
-EXE="$(find "$ROOT/app" -maxdepth 3 -name 'Coodsz TAOM Server Tool.exe' 2>/dev/null | head -1)"
+EXE="$(find "$ROOT/app" -maxdepth 4 -name 'Coodsz TAOM Server Tool.exe' -printf '%T@\t%p\n' 2>/dev/null | sort -rn | head -1 | cut -f2-)"
+# Plusieurs copies peuvent coexister : celle posee par la mise a jour du template
+# et celle que l'outil ecrit quand il se met a jour lui-meme depuis son interface.
+# On lance la plus recente, sinon une mise a jour faite dans l'outil serait
+# silencieusement ignoree au demarrage suivant — l'ancienne version reviendrait.
+NB_EXE="$(find "$ROOT/app" -maxdepth 4 -name 'Coodsz TAOM Server Tool.exe' 2>/dev/null | wc -l)"
+[ "${NB_EXE:-0}" -gt 1 ] && log "plusieurs copies de l'outil ($NB_EXE) : la plus recente est utilisee"
 if [ -z "$EXE" ]; then
     log "outil absent. Lance une mise a jour (Update) : l'archive officielle sera telechargee depuis GitHub."
     exit 1
