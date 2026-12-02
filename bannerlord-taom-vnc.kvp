@@ -1,7 +1,7 @@
 Meta.DisplayName=Bannerlord TAOM - outil Coodsz (interface graphique)
 Meta.Description=Outil serveur Coodsz TAOM dans son interface WPF d'origine, execute sous Wine et servi dans le navigateur par noVNC. AMP pilote le conteneur : demarrage, arret, ports, limites et mises a jour. Les reglages de l'outil (modules TAOM, ordre de chargement, sauvegarde, carte) se font dans sa fenetre, accessible depuis l'onglet du port noVNC et protegee par un mot de passe VNC. Le serveur dedie et le pack TAOM s'installent depuis l'outil lui-meme, qui connait leurs dependances. Image : ghcr.io/hellm4nbot/coodsz-amp:amp3 (construite sur cubecoders/amp3base:debian), la meme que l'ancien template Coop. AMP fige le port hote a la creation de l'instance : l'interface ecoute 8642 par defaut, et s'il est deja pris sur la machine il faut changer le port HOTE dans l'onglet Ports. Les echanges de fichiers avec l'outil passent par data/partage : le dossier Documents du profil Wine y est relie, donc ce que l'outil exporte (liste de mods, sauvegardes) se recupere dans l'onglet Fichiers, et ce qu'on y depose apparait dans ses boites de dialogue.
 Meta.EndpointURIFormat=
-Meta.ConfigVersion=11
+Meta.ConfigVersion=12
 Meta.MinAMPVersion=3.0.0.0
 Meta.AppConfigId=a30928e4-dc3b-4c68-983b-6d61079574ba
 Meta.SpecificDockerImage=ghcr.io/hellm4nbot/coodsz-amp:amp3

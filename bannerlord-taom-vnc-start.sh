@@ -169,20 +169,21 @@ fi
 WEBPORT="${COODSZ_WEB_PORT:-8642}"
 case "$WEBPORT" in ''|*'{{'*) WEBPORT=8642 ;; esac
 
-# Le relais noVNC de l'image ecoute 8642 en dur. Si AMP a attribue un autre
-# numero a cette instance (8642 deja pris par une instance voisine, meme arretee),
-# le navigateur tombe sur un port publie mais ferme. On ouvre donc un second
-# relais sur le port reellement publie, et on ne touche a rien si c'est 8642.
-if [ "$WEBPORT" != "8642" ] && ! pgrep -f "websockify.*$WEBPORT" >/dev/null 2>&1; then
-    websockify --web=/usr/share/novnc "$WEBPORT" 127.0.0.1:5900 \
-        >"/tmp/websockify-$WEBPORT.log" 2>&1 &
-    sleep 2
-    if pgrep -f "websockify.*$WEBPORT" >/dev/null 2>&1; then
-        log "noVNC : relais ajoute sur le port $WEBPORT (numero attribue a l'instance)"
-    else
-        log "ATTENTION : relais noVNC impossible sur $WEBPORT (voir /tmp/websockify-$WEBPORT.log)"
-    fi
-fi
+# L'image ecoute noVNC sur 8642 en dur, mais AMP peut attribuer un autre numero
+# a cette instance (8642 deja pris par une voisine, meme arretee) : le navigateur
+# tombe alors sur un port publie mais ferme. On ouvre donc un relais sur toute la
+# plage que l'onglet Ports est susceptible d'afficher. Inoffensif : seuls les
+# numeros reellement publies par AMP sont joignables depuis l'exterieur.
+for p in 8643 8644 8645 8646 8647 8648; do
+    pgrep -f "websockify.*$p" >/dev/null 2>&1 && continue
+    websockify --web=/usr/share/novnc "$p" 127.0.0.1:5900 >"/tmp/websockify-$p.log" 2>&1 &
+done
+sleep 2
+OUVERT=""
+for p in 8642 8643 8644 8645 8646 8647 8648; do
+    pgrep -f "websockify.*$p" >/dev/null 2>&1 && OUVERT="$OUVERT $p"
+done
+log "noVNC : disponible sur$OUVERT (prends le numero de l'onglet Ports)"
 
 log "=============================================================="
 log " interface de l'outil : http://$HOST_AFFICHE:$WEBPORT/vnc.html"
