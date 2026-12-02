@@ -163,7 +163,10 @@ find "$APP" -maxdepth 3 -name '*.exe' -printf '  %P\n' 2>/dev/null
 # l'operateur. On se contente de constater, pour que le journal dise ou l'on en
 # est. Le depot doit rester Windows : le depot Linux ne contient pas
 # Bannerlord.exe, donc rien d'exploitable sous Wine.
-if [ -f "$ROOT/data/Bannerlord.exe" ]; then
+# L'executable n'est pas a la racine du dossier de jeu mais dans
+# bin/Win64_Shipping_Client/ : c'est ce chemin que Steam installe.
+joue_installe() { [ -f "$ROOT/data/bin/Win64_Shipping_Client/Bannerlord.exe" ]; }
+if joue_installe; then
     echo "[coodsz] jeu : Bannerlord present dans data/ ($(ls -1 "$ROOT/data/Modules" 2>/dev/null | wc -l) modules)"
 else
     echo "[coodsz] jeu : pas encore de Bannerlord.exe dans data/ ;"

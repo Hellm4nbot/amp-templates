@@ -807,7 +807,10 @@ preparer_tout_le_jeu &
 
 # Le jeu vient de l'etape SteamCMD du panneau, pas d'une archive : on dit ou il
 # est et quel chemin Windows designer dans l'outil, sinon l'operateur cherche.
-if [ -f "$ROOT/data/Bannerlord.exe" ]; then
+# L'executable n'est pas a la racine du dossier de jeu mais dans
+# bin/Win64_Shipping_Client/ : c'est ce chemin que Steam installe.
+joue_installe() { [ -f "$ROOT/data/bin/Win64_Shipping_Client/Bannerlord.exe" ]; }
+if joue_installe; then
     CHEMIN_WIN="Z:$(printf '%s' "$ROOT/data" | sed 's|/|\\|g')"
     log "jeu : Bannerlord present, dossier a designer dans l'outil : $CHEMIN_WIN"
 else
