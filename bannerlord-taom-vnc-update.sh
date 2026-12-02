@@ -156,5 +156,87 @@ rm -f "$Z"
 echo "[coodsz] programmes presents :"
 find "$APP" -maxdepth 3 -name '*.exe' -printf '  %P\n' 2>/dev/null
 
+# --- Jeu Bannerlord par steamcmd, cache d'abord ------------------------------
+# Le dossier de jeu ne se telecharge qu'une fois : c'est 60 a 70 Go. Si
+# Bannerlord.exe est deja present et que le repere correspond a la branche
+# demandee, on ne retouche a rien et on passe a la suite. Le repere est ecrit
+# seulement apres une installation reussie, jamais avant.
+#
+# La branche vient du reglage Game Branch : public (defaut, 1.5.7 aujourd'hui),
+# beta (1.5.7), ou un nom fige comme v1.4.8. Vide ou « aucun » = on n'installe pas.
+GAME_DIR="$ROOT/data/partage/jeu"
+BRANCHE="${COODSZ_GAME_BRANCH:-}"
+REPERE="$GAME_DIR/.bannerlord-branche"
+CACHE="$ROOT/data/.archives"
+STEAMDIR="$CACHE/steamcmd"
+JOURNAL_STEAM="$CACHE/steamcmd.log"
+
+installer_jeu() {
+    if [ -z "$BRANCHE" ] || [ "$BRANCHE" = "aucun" ]; then
+        echo "[coodsz] jeu : installation non demandee (reglage Game Branch vide)"
+        return 0
+    fi
+    if [ -f "$GAME_DIR/Bannerlord.exe" ] && [ -f "$REPERE" ] && [ "$(cat "$REPERE" 2>/dev/null)" = "$BRANCHE" ]; then
+        echo "[coodsz] jeu : deja en place (branche $BRANCHE) : etape suivante, aucun telechargement"
+        return 0
+    fi
+
+    mkdir -p "$CACHE" "$GAME_DIR"
+
+    if [ ! -x "$STEAMDIR/steamcmd.sh" ]; then
+        echo "[coodsz] jeu : installation de steamcmd (3 Mo, une fois)"
+        TAR="$CACHE/steamcmd_linux.tar.gz"
+        [ -s "$TAR" ] || curl -fsSL -o "$TAR" https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz \
+            || { echo "[coodsz] jeu : steamcmd introuvable, etape sautee"; return 0; }
+        mkdir -p "$STEAMDIR" && tar xzf "$TAR" -C "$STEAMDIR" \
+            || { echo "[coodsz] jeu : extraction de steamcmd impossible"; return 0; }
+    fi
+    [ -x "$STEAMDIR/steamcmd.sh" ] || { echo "[coodsz] jeu : steamcmd absent, etape sautee"; return 0; }
+
+    # Identifiants : AMP les demande dans le panneau tant qu'aucune session Steam
+    # n'est en cache, et l'etape « Steam Login » les enregistre. Bannerlord n'est
+    # pas un jeu gratuit : un login anonyme ne peut pas aboutir.
+    U=""; P=""; G=""
+    if [ -n "${COODSZ_STEAM_CREDS:-}" ] && [ -s "$COODSZ_STEAM_CREDS" ]; then
+        U="$(sed -n 1p "$COODSZ_STEAM_CREDS")"
+        P="$(sed -n 2p "$COODSZ_STEAM_CREDS")"
+        G="$(sed -n 3p "$COODSZ_STEAM_CREDS")"
+        rm -f "$COODSZ_STEAM_CREDS"
+    fi
+
+    ARGS=(+@sSteamCmdForcePlatformType windows +force_install_dir "$GAME_DIR")
+    if [ -n "$U" ]; then
+        ARGS+=(+login "$U" "$P")
+        if [ -n "$G" ]; then ARGS+=(+set_steam_guard_code "$G"); fi
+        echo "[coodsz] jeu : connexion Steam avec le compte du panneau"
+    else
+        echo "[coodsz] jeu : aucun identifiant Steam — Bannerlord n'etant pas gratuit,"
+        echo "[coodsz]      le telechargement va echouer. Renseigne le compte Steam du panneau."
+        ARGS+=(+login anonymous)
+    fi
+
+    BA=()
+    if [ "$BRANCHE" != "public" ]; then BA=(-beta "$BRANCHE"); fi
+
+    echo "[coodsz] jeu : telechargement de Bannerlord, branche $BRANCHE (60 a 70 Go)"
+    echo "[coodsz] jeu : depot Windows force, sinon le depot Linux ne contient pas Bannerlord.exe"
+    if "$STEAMDIR/steamcmd.sh" "${ARGS[@]}" +app_update 261550 "${BA[@]}" validate +quit \
+            > "$JOURNAL_STEAM" 2>&1; then
+        if [ -f "$GAME_DIR/Bannerlord.exe" ]; then
+            printf '%s\n' "$BRANCHE" > "$REPERE"
+            echo "[coodsz] jeu : Bannerlord en place (branche $BRANCHE)"
+            echo "[coodsz] jeu : modules du jeu : $(ls -1 "$GAME_DIR/Modules" 2>/dev/null | wc -l)"
+        else
+            echo "[coodsz] jeu : steamcmd a termine sans erreur mais Bannerlord.exe est absent"
+            tail -5 "$JOURNAL_STEAM" | sed 's/^/  /'
+        fi
+    else
+        echo "[coodsz] jeu : echec du telechargement (journal : data/.archives/steamcmd.log)"
+        grep -iE "error|fail|denied|password|guard|expired" "$JOURNAL_STEAM" 2>/dev/null | tail -4 | sed 's/^/  /'
+    fi
+}
+
+installer_jeu
+
 printf '%s\n' "$TAG" > "$ROOT/.coodsz-version"
 echo "[coodsz] outil pret : $EXE (version $TAG)"

@@ -112,6 +112,22 @@
   "EnumValues": {}
  },
  {
+  "DisplayName": "Branche du jeu (Game Branch)",
+  "Category": "Coodsz TAOM:stadia_controller",
+  "Subcategory": "Interface:settings:1",
+  "Description": "Branche Steam de Bannerlord a installer. public = version courante (1.5.7 aujourd'hui), beta = 1.5.7 en beta, ou une branche figee comme v1.4.8. Vide ou « aucun » : le jeu n'est pas installe. Une fois le dossier de jeu en place, il n'est plus retouche tant que cette valeur ne change pas : aucun retelechargement.",
+  "Keywords": "jeu,steam,branche,version,bannerlord",
+  "FieldName": "GameBranch",
+  "InputType": "text",
+  "ParamFieldName": "$.GameBranch",
+  "IncludeInCommandLine": false,
+  "ExcludeFromImport": false,
+  "DefaultValue": "public",
+  "Placeholder": "public | beta | v1.4.8",
+  "Required": false,
+  "EnumValues": {}
+ },
+ {
   "DisplayName": "Server Autostart",
   "Category": "Coodsz TAOM:stadia_controller",
   "Subcategory": "Interface:settings:1",
