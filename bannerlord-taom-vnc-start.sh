@@ -169,6 +169,21 @@ fi
 WEBPORT="${COODSZ_WEB_PORT:-8642}"
 case "$WEBPORT" in ''|*'{{'*) WEBPORT=8642 ;; esac
 
+# Le relais noVNC de l'image ecoute 8642 en dur. Si AMP a attribue un autre
+# numero a cette instance (8642 deja pris par une instance voisine, meme arretee),
+# le navigateur tombe sur un port publie mais ferme. On ouvre donc un second
+# relais sur le port reellement publie, et on ne touche a rien si c'est 8642.
+if [ "$WEBPORT" != "8642" ] && ! pgrep -f "websockify.*$WEBPORT" >/dev/null 2>&1; then
+    websockify --web=/usr/share/novnc "$WEBPORT" 127.0.0.1:5900 \
+        >"/tmp/websockify-$WEBPORT.log" 2>&1 &
+    sleep 2
+    if pgrep -f "websockify.*$WEBPORT" >/dev/null 2>&1; then
+        log "noVNC : relais ajoute sur le port $WEBPORT (numero attribue a l'instance)"
+    else
+        log "ATTENTION : relais noVNC impossible sur $WEBPORT (voir /tmp/websockify-$WEBPORT.log)"
+    fi
+fi
+
 log "=============================================================="
 log " interface de l'outil : http://$HOST_AFFICHE:$WEBPORT/vnc.html"
 log "   $WEBPORT = port TCP de l'onglet Ports de l'instance"
@@ -759,10 +774,19 @@ preparer_jeu() {
         return 0
     fi
     if [ ! -s "$arch" ]; then
-        log "jeu : telechargement de $etiquette ($nom)"
-        if ! curl -fsSL --retry 3 --retry-delay 5 -C - -o "$arch.part" "$url"; then
-            log "jeu : echec du telechargement de $etiquette"
-            rm -f "$arch.part"
+        # Un fichier .part present = un telechargement interrompu : on reprend la
+        # ou il s'est arrete au lieu de repartir de zero. C'est le point qui evite
+        # de consommer 22 Go de donnees a chaque redemarrage.
+        local rc=0
+        if [ -s "$arch.part" ]; then
+            log "jeu : reprise du telechargement de $etiquette a $(du -h "$arch.part" 2>/dev/null | cut -f1)"
+            curl -fsSL --retry 3 --retry-delay 5 -C - -o "$arch.part" "$url" || rc=$?
+        else
+            log "jeu : telechargement de $etiquette ($nom)"
+            curl -fsSL --retry 3 --retry-delay 5 -o "$arch.part" "$url" || rc=$?
+        fi
+        if [ "$rc" != "0" ]; then
+            log "jeu : echec du telechargement de $etiquette (le .part est garde pour reprendre)"
             return 0
         fi
         mv "$arch.part" "$arch"
