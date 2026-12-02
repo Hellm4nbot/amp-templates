@@ -300,22 +300,23 @@ UTILISATEUR_WINE_NOM="$(id -un 2>/dev/null || echo amp)"
 # l'outil exporte (liste de mods, sauvegardes) y apparait, et ce qu'on y depose
 # se retrouve dans ses dialogues.
 # --- 3a-ter. Lecteur Y: sur le dossier de jeu --------------------------------
-# L'outil place ses donnees d'hote a cote du jeu, a une adresse qu'il fabrique
-# lui-meme : <lecteur>:\TAOM-Coop-HostData-v0325\Game Saves. Avec le jeu sur Z:,
+# L'outil place ses donnees d'hote a une adresse qu'il fabrique lui-meme :
+# Z:\TAOM-Coop-Host\Data-v0325\Game Saves (noms verifies dans le binaire :
+# TAOM-Coop-Host, Data-v0325, Server-v0325-Coop-v016-r2). Avec le jeu sur Z:,
 # cela tombe a la racine du conteneur, ou l'instance n'a pas le droit d'ecrire —
-# d'ou « Acces refuse au chemin Z:\TAOM-Coop-HostData-v0325\Game Saves ».
+# d'ou « Acces refuse au chemin Z:\TAOM-Coop-Host\\Data-v0325\Game Saves ».
 # On expose donc le dossier de donnees comme lecteur Y: : l'outil ecrit alors
 # dans l'instance, la ou c'est permis et la ou cela survit aux redemarrages.
 mkdir -p "$WINEPREFIX/dosdevices" 2>/dev/null
 ln -sfn "$ROOT/data" "$WINEPREFIX/dosdevices/y:" 2>/dev/null
-mkdir -p "$ROOT/data/TAOM-Coop-HostData-v0325/Game Saves" 2>/dev/null
+mkdir -p "$ROOT/data/TAOM-Coop-Host/Data-v0325/Game Saves" 2>/dev/null
 log "lecteur Y: expose sur le dossier de jeu (donnees d'hote de l'outil)"
-# L'outil vise Z:\TAOM-Coop-HostData-v0325, donc la racine du conteneur : on
+# L'outil vise Z:\TAOM-Coop-Host\\Data-v0325, donc la racine du conteneur : on
 # signale l'etat au lieu de laisser l'operateur decouvrir un « Acces refuse ».
-if [ -w "/TAOM-Coop-HostData-v0325/Game Saves" ]; then
-    log "donnees d'hote de l'outil : /TAOM-Coop-HostData-v0325 accessible en ecriture"
+if [ -w "/TAOM-Coop-Host/Data-v0325/Game Saves" ]; then
+    log "donnees d'hote de l'outil : /TAOM-Coop-Host accessible en ecriture"
 else
-    log "ATTENTION : /TAOM-Coop-HostData-v0325 non accessible en ecriture."
+    log "ATTENTION : /TAOM-Coop-Host non accessible en ecriture."
     log "   « Nommer la copie serveur » echouera. A corriger dans l'image (dossier"
     log "   a creer en 777) : voir la note du template."
 fi
@@ -326,9 +327,9 @@ fi
 # depuis le panneau, sans droit particulier.
 (
     while :; do
-        if [ -d /TAOM-Coop-HostData-v0325 ]; then
+        if [ -d /TAOM-Coop-Host ]; then
             mkdir -p "$ROOT/data/partage/Donnees-hote-outil" 2>/dev/null
-            cp -au /TAOM-Coop-HostData-v0325/. "$ROOT/data/partage/Donnees-hote-outil/" 2>/dev/null
+            cp -au /TAOM-Coop-Host/. "$ROOT/data/partage/Donnees-hote-outil/" 2>/dev/null
         fi
         sleep 60
     done

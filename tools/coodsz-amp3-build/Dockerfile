@@ -47,19 +47,19 @@ RUN set -eu; \
 # l'instance par l'etape de mise a jour du template (releases GitHub + digest).
 #
 # Le point d'entree de l'image de base doit rester joignable : on l'enveloppe.
-# L'outil Coodsz range ses donnees d'hote dans Z:\TAOM-Coop-HostData-v0325,
+# L'outil Coodsz range ses donnees d'hote dans Z:\TAOM-Coop-Host\Data-v0325,
 # c'est-a-dire a la racine du conteneur : le dossier n'existe pas dans l'image de
 # base, et l'instance ne peut pas le creer (racine possedee par root, application
 # en uid 1001). Sans lui, « Nommer la copie serveur » repond « Acces refuse au
-# chemin Z:\TAOM-Coop-HostData-v0325\Game Saves ».
+# chemin Z:\TAOM-Coop-Host\Data-v0325\Game Saves ».
 #
 # On le fabrique ici en le faisant pointer DANS le dossier de l'instance : la
 # donnee reste alors sur le disque de l'instance, donc elle survit aux
 # recreations de conteneur et elle apparait dans l'onglet Fichiers d'AMP, au lieu
 # de rester dans la couche ephemere du conteneur. La cible est creee par le
 # script de demarrage du template avant le lancement de l'outil.
-RUN mkdir -p /amp/bannerlordtaomvnc/data/TAOM-Coop-HostData-v0325 \
- && ln -sfn /amp/bannerlordtaomvnc/data/TAOM-Coop-HostData-v0325 /TAOM-Coop-HostData-v0325 \
- && ls -ld /TAOM-Coop-HostData-v0325 /amp/bannerlordtaomvnc/data/TAOM-Coop-HostData-v0325
+RUN mkdir -p /amp/bannerlordtaomvnc/data/TAOM-Coop-Host/Data-v0325 \
+ && ln -sfn /amp/bannerlordtaomvnc/data/TAOM-Coop-Host /TAOM-Coop-Host \
+ && ls -ld /TAOM-Coop-Host /amp/bannerlordtaomvnc/data/TAOM-Coop-Host
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/coodsz-desktop.sh"]
