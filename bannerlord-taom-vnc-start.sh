@@ -264,13 +264,11 @@ PYJ
     url_archive() { printf '%s' "${1%%|*}" ; }
     U_TAOM="$(url_archive "${COODSZ_TAOM_ARCHIVE:-}")"
     U_COOP="$(url_archive "${COODSZ_COOPCLIENT_ARCHIVE:-}")"
-    U_SRV="$(url_archive "${COODSZ_COOP_ARCHIVE:-}")"
     log " telechargements, les memes fichiers que ceux du serveur :"
     [ -n "$U_TAOM" ] && log "   TAOM ${V_TAOM:-2.0.42} : $U_TAOM"
     [ -z "$U_TAOM" ] && log "   TAOM ${V_TAOM:-2.0.42} : via le TAOM Launcher ou ModDB"
     [ -n "$U_COOP" ] && log "   Coop ${V_COOP:-0.1.8} : $U_COOP"
     [ -z "$U_COOP" ] && log "   Coop ${V_COOP:-0.1.8} : github.com/Bannerlord-Coop-Team/BannerlordCoop/releases"
-    [ -n "$U_SRV" ] && log "   serveur dedie, pour l'hote : $U_SRV"
     log "   outil Coodsz, hote et joueurs : github.com/Coodsz/Coodsz-TAOM/releases/latest"
     log "---------------------------------------------------------------"
 fi
