@@ -38,6 +38,12 @@ fi
 export DISPLAY="${DISPLAY:-:99}"
 export WINEPREFIX="${WINEPREFIX:-$ROOT/.wine}"
 export WINEDEBUG="${WINEDEBUG:--all}"
+# wine-10 refuse de lancer un exe sans XDG_RUNTIME_DIR (« error: XDG_RUNTIME_DIR
+# is invalid or not set », code 126) : visible seulement hors du lancement
+# normal d'AMP, donc on le fixe ici une fois pour toutes.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$ROOT/data/.xdg}"
+mkdir -p "$XDG_RUNTIME_DIR" 2>/dev/null
+chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null
 log "prefixe Wine : $WINEPREFIX"
 
 # --- 1. Prefixe ---
