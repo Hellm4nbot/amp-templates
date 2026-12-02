@@ -186,8 +186,9 @@ done
 log "noVNC : disponible sur$OUVERT (prends le numero de l'onglet Ports)"
 
 log "=============================================================="
-log " interface de l'outil : http://$HOST_AFFICHE:$WEBPORT/vnc.html"
-log "   $WEBPORT = port TCP de l'onglet Ports de l'instance"
+log " interface de l'outil : http://$HOST_AFFICHE:<port>/vnc.html"
+log "   <port> = celui de la ligne « Interface de l'outil » dans l'onglet Ports"
+log "   relais actifs dans le conteneur :$OUVERT"
 log "   autre adresse a afficher (domaine, IP publique) : reglage \"Public Address\""
 log " mot de passe VNC : $vncpw"
 log "   origine : $origine"
