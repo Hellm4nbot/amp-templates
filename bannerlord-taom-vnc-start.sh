@@ -310,6 +310,15 @@ mkdir -p "$WINEPREFIX/dosdevices" 2>/dev/null
 ln -sfn "$ROOT/data" "$WINEPREFIX/dosdevices/y:" 2>/dev/null
 mkdir -p "$ROOT/data/TAOM-Coop-HostData-v0325/Game Saves" 2>/dev/null
 log "lecteur Y: expose sur le dossier de jeu (donnees d'hote de l'outil)"
+# L'outil vise Z:\TAOM-Coop-HostData-v0325, donc la racine du conteneur : on
+# signale l'etat au lieu de laisser l'operateur decouvrir un « Acces refuse ».
+if [ -w "/TAOM-Coop-HostData-v0325/Game Saves" ]; then
+    log "donnees d'hote de l'outil : /TAOM-Coop-HostData-v0325 accessible en ecriture"
+else
+    log "ATTENTION : /TAOM-Coop-HostData-v0325 non accessible en ecriture."
+    log "   « Nommer la copie serveur » echouera. A corriger dans l'image (dossier"
+    log "   a creer en 777) : voir la note du template."
+fi
 
 PARTAGE="$ROOT/data/partage"
 DOCS_WINE="$WINEPREFIX/drive_c/users/$UTILISATEUR_WINE_NOM/Documents"
