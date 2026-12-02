@@ -134,7 +134,12 @@ pose_vcpp() {
     return 0
 }
 
-if [ ! -f "$STAMP_VC" ] || [ "$(version_fichier "$WINEPREFIX/drive_c/windows/system32/msvcp140.dll")" \< "14.44" ]; then
+V0="$(version_fichier "$WINEPREFIX/drive_c/windows/system32/msvcp140.dll")"
+case "$V0" in
+    14.4[4-9].*|14.[5-9].*|1[5-9].*) DEJA_BON=1 ;;
+    *) DEJA_BON=0 ;;
+esac
+if [ ! -f "$STAMP_VC" ] || [ "${DEJA_BON:-0}" = 0 ]; then
     ARCH_VC="$ROOT/data/.archives"
     mkdir -p "$ARCH_VC"
     for paire in "x64:https://aka.ms/vs/17/release/vc_redist.x64.exe" "x86:https://aka.ms/vs/17/release/vc_redist.x86.exe"; do
@@ -147,7 +152,6 @@ if [ ! -f "$STAMP_VC" ] || [ "$(version_fichier "$WINEPREFIX/drive_c/windows/sys
     [ -s "$ARCH_VC/vc_redist.x64.exe" ] && pose_vcpp "$ARCH_VC/vc_redist.x64.exe" _amd64 "$WINEPREFIX/drive_c/windows/system32"
     [ -s "$ARCH_VC/vc_redist.x86.exe" ] && pose_vcpp "$ARCH_VC/vc_redist.x86.exe" _x86 "$WINEPREFIX/drive_c/windows/syswow64"
     # surcharge : sans elle, Wine continue de charger ses propres DLL.
-    if WINEPREFIX="$WINEPREFIX" wine reg add 'HKCU\Software\Wine\DllOverrides' /v '*' /d native,builtin /f >/dev/null 2>&1; then :; fi
     for d in msvcp140 msvcp140_1 msvcp140_2 msvcp140_atomic_wait msvcp140_codecvt_ids vcruntime140 vcruntime140_1 concrt140; do
         WINEPREFIX="$WINEPREFIX" wine reg add 'HKCU\Software\Wine\DllOverrides' /v "$d" /d native,builtin /f >/dev/null 2>&1
     done
