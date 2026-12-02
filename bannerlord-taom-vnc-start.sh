@@ -85,6 +85,41 @@ if [ ! -f "$STAMP" ]; then
 fi
 log "polices presentes : $(ls "$FD" 2>/dev/null | wc -l) fichiers"
 
+# --- 2a-bis. Runtime Visual C++ 2015-2022 ------------------------------------
+# L'outil refuse de demarrer le serveur quand le runtime installe est plus ancien
+# que celui qu'il exige (« 14.42 installe, 14.44 requis »). Ce sont des DLL
+# Windows que Wine n'apporte pas. winetricks installe le redistribuable
+# officiel ; la cle de registre des runtimes sert de preuve, pas un fichier
+# temoin pose a l'aveugle.
+STAMP_VC="$WINEPREFIX/.vcrun2022-ok"
+version_vcpp() {
+    WINEPREFIX="$WINEPREFIX" wine reg query \
+        'HKLM\Software\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' /v Version 2>/dev/null \
+        | tr -d '\r' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1
+}
+if [ ! -f "$STAMP_VC" ]; then
+    if command -v winetricks >/dev/null 2>&1; then
+        log "installation du runtime Visual C++ 2015-2022 (winetricks, une fois)"
+        if winetricks -q vcrun2022 >/tmp/vcrun.log 2>&1; then
+            wineserver -w 2>/dev/null
+            V="$(version_vcpp)"
+            [ -n "$V" ] && echo "$V" > "$STAMP_VC"
+        else
+            log "winetricks vcrun2022 a echoue, voir /tmp/vcrun.log"
+        fi
+    fi
+fi
+V="$(version_vcpp)"
+if [ -n "$V" ]; then
+    log "runtime Visual C++ : $V"
+    case "$V" in
+        14.4[4-9].*|14.[5-9].*|1[5-9].*) ;;
+        *) log "ATTENTION : l'outil demande 14.44 ou plus, $V est installe." ;;
+    esac
+else
+    log "runtime Visual C++ : version illisible dans le registre du prefixe"
+fi
+
 # --- 2b. Mot de passe VNC : appliquer le reglage du panneau, et l'afficher ---
 # L'entrypoint de l'image (PID 1) ne recoit pas les variables du template : il
 # choisit le mot de passe sans jamais voir le reglage « VNC Password ». Ici elles
