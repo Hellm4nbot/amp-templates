@@ -795,15 +795,25 @@ preparer_jeu() {
 preparer_tout_le_jeu() {
     ARCHIVES="$ROOT/data/.archives"
     mkdir -p "$ARCHIVES" 2>/dev/null
-    preparer_jeu "${COODSZ_JEU_ARCHIVE:-}"  "$ROOT/data/partage/jeu"     "modules du jeu"
-    preparer_jeu "${COODSZ_TAOM_ARCHIVE:-}" "$ROOT/data/partage/jeu"     "TAOM"
+    preparer_jeu "${COODSZ_JEU_ARCHIVE:-}"  "$ROOT/data"                  "modules du jeu"
+    preparer_jeu "${COODSZ_TAOM_ARCHIVE:-}" "$ROOT/data"                  "TAOM"
     preparer_jeu "${COODSZ_COOP_ARCHIVE:-}" "$ROOT/data/partage/coop018" "serveur dedie Coop"
-    preparer_jeu "${COODSZ_COOPCLIENT_ARCHIVE:-}" "$ROOT/data/partage/jeu/Modules" "modules Coop 0.1.8"
+    preparer_jeu "${COODSZ_COOPCLIENT_ARCHIVE:-}" "$ROOT/data/Modules"   "modules Coop 0.1.8"
     if [ -n "${COODSZ_JEU_ARCHIVE:-}${COODSZ_TAOM_ARCHIVE:-}${COODSZ_COOP_ARCHIVE:-}${COODSZ_COOPCLIENT_ARCHIVE:-}" ]; then
-        log "jeu : dossier pret pour « Preparer le serveur » : Documents/jeu et Documents/coop018"
+        log "jeu : dossier pret pour « Preparer le serveur » : data/ et Documents/coop018"
     fi
 }
 preparer_tout_le_jeu &
+
+# Le jeu vient de l'etape SteamCMD du panneau, pas d'une archive : on dit ou il
+# est et quel chemin Windows designer dans l'outil, sinon l'operateur cherche.
+if [ -f "$ROOT/data/Bannerlord.exe" ]; then
+    CHEMIN_WIN="Z:$(printf '%s' "$ROOT/data" | sed 's|/|\\|g')"
+    log "jeu : Bannerlord present, dossier a designer dans l'outil : $CHEMIN_WIN"
+else
+    log "jeu : aucun Bannerlord.exe — lance un Update (etape « Jeu Bannerlord (SteamCMD) »)"
+fi
+
 
 
 

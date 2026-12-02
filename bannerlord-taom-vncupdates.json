@@ -8,11 +8,19 @@
     "SkipOnFailure": true
   },
   {
-    "UpdateStageName": "Outils Coodsz TAOM et jeu Bannerlord (release GitHub, empreinte verifiee)",
+    "UpdateStageName": "Outils Coodsz TAOM (release GitHub, empreinte verifiee)",
     "UpdateSourcePlatform": "Linux",
     "UpdateSource": "Executable",
     "UpdateSourceData": "/bin/bash",
-    "UpdateSourceArgs": "-c \"mkdir -p \\\"{{$FullRootDir}}\\\" || exit 1; cd \\\"{{$FullRootDir}}\\\" || exit 1; for f in bannerlord-taom-vnc-update.sh bannerlord-taom-vnc-start.sh; do curl -fsSL \\\"https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/$f\\\" -o \\\"$f\\\" || { echo \\\"telechargement de $f impossible\\\"; exit 1; }; chmod +x \\\"$f\\\"; done; printf '%s\\n' '{{SteamUsername}}' '{{SteamPassword}}' '{{SteamGuardCode}}' > .steam-creds; chmod 600 .steam-creds 2>/dev/null; COODSZ_TOOL_TAG='{{ToolTag}}' COODSZ_TOOL_SHA256='{{ToolSha256}}' COODSZ_GAME_BRANCH='{{GameBranch}}' COODSZ_STEAM_CREDS=\\\"$PWD/.steam-creds\\\" bash ./bannerlord-taom-vnc-update.sh .\"",
+    "UpdateSourceArgs": "-c \"mkdir -p \\\"{{$FullRootDir}}\\\" || exit 1; cd \\\"{{$FullRootDir}}\\\" || exit 1; for f in bannerlord-taom-vnc-update.sh bannerlord-taom-vnc-start.sh; do curl -fsSL \\\"https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/$f\\\" -o \\\"$f\\\" || { echo \\\"telechargement de $f impossible\\\"; exit 1; }; chmod +x \\\"$f\\\"; done; COODSZ_TOOL_TAG='{{ToolTag}}' COODSZ_TOOL_SHA256='{{ToolSha256}}' bash ./bannerlord-taom-vnc-update.sh .\"",
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Jeu Bannerlord (SteamCMD, depot Windows force)",
+    "UpdateSourcePlatform": "All",
+    "UpdateSource": "SteamCMD",
+    "UpdateSourceData": "261550",
+    "ForceDownloadPlatform": "Windows",
     "SkipOnFailure": false
   }
 ]
