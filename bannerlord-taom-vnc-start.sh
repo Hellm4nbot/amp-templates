@@ -401,6 +401,27 @@ UTILISATEUR_WINE_NOM="$(id -un 2>/dev/null || echo amp)"
 mkdir -p "$WINEPREFIX/dosdevices" 2>/dev/null
 ln -sfn "$ROOT/data" "$WINEPREFIX/dosdevices/y:" 2>/dev/null
 mkdir -p "$ROOT/data/TAOM-Coop-Host/Data-v0325/Game Saves" 2>/dev/null
+
+# Le serveur Coop annonce aux clients le port ecrit dans son server-config.json,
+# et son defaut est 4200 — alors qu'AMP publie un autre numero. Le client frappe
+# donc la bonne porte, se voit repondre « va voir sur 4200 », et reste bloque sur
+# « Contacting the server... ». On aligne le fichier sur le port reellement publie.
+CFG_SRV="$ROOT/data/TAOM-Coop-Host/Data-v0325/server-config.json"
+if [ -f "$CFG_SRV" ]; then
+    python3 - "$CFG_SRV" "${COODSZ_GAME_PORT:-4240}" <<'PYP' 2>/dev/null
+import re, sys
+chemin, port = sys.argv[1], sys.argv[2]
+t = open(chemin, encoding='utf-8-sig').read()
+avant = t
+t = re.sub(r'^\s*"port"\s*:\s*[0-9]+\s*,?\s*$\n?', '', t, flags=re.M)
+i = t.index('{')
+t = t[:i+1] + '\n  "port": %s,' % port + t[i+1:]
+if t != avant:
+    open(chemin, 'w', encoding='utf-8').write(t)
+    print('ok')
+PYP
+    log "port annonce par le serveur aligne sur $COODSZ_GAME_PORT"
+fi
 log "lecteur Y: expose sur le dossier de jeu (donnees d'hote de l'outil)"
 # L'outil vise Z:\TAOM-Coop-Host\\Data-v0325, donc la racine du conteneur : on
 # signale l'etat au lieu de laisser l'operateur decouvrir un « Acces refuse ».
