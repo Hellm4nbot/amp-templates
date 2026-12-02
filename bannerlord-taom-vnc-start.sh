@@ -194,6 +194,63 @@ log " mot de passe VNC : $vncpw"
 log "   origine : $origine"
 log "=============================================================="
 
+# --- 2d. Consignes pour les joueurs ----------------------------------------
+# Les numeros sont lus sur le disque, pas recopies a la main : le jour ou le
+# pack change de version, la console suit. Un joueur qui n'a pas exactement les
+# memes versions est refuse a la connexion, donc autant les afficher ensemble.
+version_module() {
+    # version_module <chemin du SubModule.xml> : renvoie la valeur de <Version>
+    python3 - "$1" <<'PYV' 2>/dev/null
+import re, sys
+try:
+    t = open(sys.argv[1], encoding='utf-8-sig', errors='replace').read()
+except OSError:
+    sys.exit()
+m = re.search(r'<Version\s+value="([^"]+)"', t)
+if m:
+    print(m.group(1).lstrip('vV'))
+PYV
+}
+
+if [ -f "$ROOT/data/bin/Win64_Shipping_Client/Bannerlord.exe" ]; then
+    V_TAOM="$(version_module "$ROOT/data/Modules/TAOM/SubModule.xml")"
+    V_COOP="$(version_module "$ROOT/data/Modules/Coop/SubModule.xml")"
+    V_DEP="$(version_module "$ROOT/data/Modules/TAOM.Dependencies/SubModule.xml")"
+    V_ARM="$(version_module "$ROOT/data/Modules/LOTRLOME_Armory/SubModule.xml")"
+    MOTDEPASSE="$(
+        python3 - "$ROOT/data/partage/Mount and Blade II Bannerlord/CoopData/DedicatedServer/server-config.json" <<'PYJ' 2>/dev/null
+import json, sys
+try:
+    d = json.load(open(sys.argv[1], encoding='utf-8-sig'))
+except Exception:
+    sys.exit()
+for k in ("password", "Password", "serverPassword"):
+    v = d.get(k) if isinstance(d, dict) else None
+    if v:
+        print(v)
+        break
+PYJ
+    )"
+    log "------------------ consignes pour les joueurs ------------------"
+    log " connexion directe : $HOST_AFFICHE:${COODSZ_GAME_PORT:-4240} en UDP"
+    if [ -n "${MOTDEPASSE:-}" ]; then
+        log " mot de passe du serveur : $MOTDEPASSE"
+    else
+        log " sans mot de passe"
+    fi
+    log " les trois versions doivent etre identiques chez tout le monde :"
+    log "   Bannerlord 1.5.7 (version Steam par defaut)"
+    log "   TAOM ${V_TAOM:-?} (Armory ${V_ARM:-?}, dependances ${V_DEP:-?})"
+    log "   Coop ${V_COOP:-0.1.8}"
+    log " ordre des modules : TAOM.Dependencies, Harmony, ButterLib, UIExtenderEx, MCM,"
+    log "   Native, SandboxCore, Sandbox, StoryMode, CustomBattle, Birth and Aging,"
+    log "   LOTRLOME_Armory, DualWield, TAOM_Map, TAOM, Coop, CoopCompat"
+    log " la liste de mods se partage depuis l'outil : Mods > Plus > Partager la liste"
+    log " Linux / Steam Deck : Proton-GE, aucun ancien module TAOM conserve,"
+    log "   pas d'etape « unblock DLL », vider Shaders/TAOM_Map apres un changement"
+    log "---------------------------------------------------------------"
+fi
+
 # --- 3. Registre : substitutions de polices et rendu WPF sans GPU ---
 for paire in "Segoe UI:Liberation Sans" "Arial:Liberation Sans" "Calibri:Liberation Sans" "Tahoma:Liberation Sans" "Times New Roman:Liberation Serif" "Courier New:Liberation Mono"; do
     nom=${paire%%:*}
