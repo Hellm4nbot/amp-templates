@@ -86,30 +86,76 @@ fi
 log "polices presentes : $(ls "$FD" 2>/dev/null | wc -l) fichiers"
 
 # --- 2a-bis. Runtime Visual C++ 2015-2022 ------------------------------------
-# L'outil refuse de demarrer le serveur quand le runtime installe est plus ancien
-# que celui qu'il exige (« 14.42 installe, 14.44 requis »). Ce sont des DLL
-# Windows que Wine n'apporte pas. winetricks installe le redistribuable
-# officiel ; la cle de registre des runtimes sert de preuve, pas un fichier
-# temoin pose a l'aveugle.
+# L'outil refuse de demarrer le serveur si le runtime installe est plus ancien
+# que celui qu'il exige (« 14.42 installe, 14.44 requis ») : c'est la version de
+# msvcp140.dll dans le prefixe, et Wine fournit la sienne, figee en 14.42.
+#
+# winetricks ne convient pas ici : son installateur echoue sous Wine (status 126,
+# faute de XDG_RUNTIME_DIR) et les DLL du paquet 64 bits ne portent pas le suffixe
+# _x64 attendu mais _amd64. On fait donc ce que fait winetricks en interne :
+# cabextract sur le paquet officiel, puis pose des DLL et surcharge « native ».
 STAMP_VC="$WINEPREFIX/.vcrun2022-ok"
-version_vcpp() {
-    WINEPREFIX="$WINEPREFIX" wine reg query \
-        'HKLM\Software\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' /v Version 2>/dev/null \
-        | tr -d '\r' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1
+version_fichier() {
+    python3 - "$1" <<'PYV' 2>/dev/null
+import re, sys
+try:
+    b = open(sys.argv[1], "rb").read()
+except OSError:
+    sys.exit()
+vus = []
+for m in re.finditer(rb"(?:\d\x00){1,2}\.\x00(?:\d\x00){1,2}\.\x00(?:\d\x00){4,5}", b):
+    v = m.group().decode("utf-16-le")
+    if v not in vus:
+        vus.append(v)
+print(vus[-1] if vus else "")
+PYV
 }
-if [ ! -f "$STAMP_VC" ]; then
-    if command -v winetricks >/dev/null 2>&1; then
-        log "installation du runtime Visual C++ 2015-2022 (winetricks, une fois)"
-        if winetricks -q vcrun2022 >/tmp/vcrun.log 2>&1; then
-            wineserver -w 2>/dev/null
-            V="$(version_vcpp)"
-            [ -n "$V" ] && echo "$V" > "$STAMP_VC"
-        else
-            log "winetricks vcrun2022 a echoue, voir /tmp/vcrun.log"
+
+DLLS_VC="msvcp140.dll msvcp140_1.dll msvcp140_2.dll msvcp140_atomic_wait.dll msvcp140_codecvt_ids.dll vcruntime140.dll vcruntime140_1.dll concrt140.dll"
+
+pose_vcpp() {
+    # pose_vcpp <paquet> <suffixe> <repertoire cible>
+    local paquet="$1" suffixe="$2" cible="$3"
+    local brut="/tmp/vcpp-brut" dll="/tmp/vcpp-dll" charge=""
+    rm -rf "$brut" "$dll"; mkdir -p "$brut" "$dll"
+    cabextract -q --directory="$brut" "$paquet" >/dev/null 2>&1
+    for f in "$brut"/*; do
+        [ -f "$f" ] || continue
+        if cabextract -l -q "$f" 2>/dev/null | grep -q "msvcp140.dll${suffixe}"; then
+            charge="$f"; break
         fi
-    fi
+    done
+    [ -n "$charge" ] || return 1
+    cabextract -q --directory="$dll" "$charge" >/dev/null 2>&1
+    local d
+    for d in $DLLS_VC; do
+        [ -f "$dll/${d}${suffixe}" ] && cp -f "$dll/${d}${suffixe}" "$cible/$d"
+    done
+    return 0
+}
+
+if [ ! -f "$STAMP_VC" ] || [ "$(version_fichier "$WINEPREFIX/drive_c/windows/system32/msvcp140.dll")" \< "14.44" ]; then
+    ARCH_VC="$ROOT/data/.archives"
+    mkdir -p "$ARCH_VC"
+    for paire in "x64:https://aka.ms/vs/17/release/vc_redist.x64.exe" "x86:https://aka.ms/vs/17/release/vc_redist.x86.exe"; do
+        nom="${paire%%:*}"; url="${paire#*:}"
+        [ -s "$ARCH_VC/vc_redist.$nom.exe" ] && continue
+        log "telechargement du runtime Visual C++ ($nom) : 3 Mo a 25 Mo"
+        curl -fsSL --retry 3 -o "$ARCH_VC/vc_redist.$nom.exe.part" "$url" \
+            && mv "$ARCH_VC/vc_redist.$nom.exe.part" "$ARCH_VC/vc_redist.$nom.exe"
+    done
+    [ -s "$ARCH_VC/vc_redist.x64.exe" ] && pose_vcpp "$ARCH_VC/vc_redist.x64.exe" _amd64 "$WINEPREFIX/drive_c/windows/system32"
+    [ -s "$ARCH_VC/vc_redist.x86.exe" ] && pose_vcpp "$ARCH_VC/vc_redist.x86.exe" _x86 "$WINEPREFIX/drive_c/windows/syswow64"
+    # surcharge : sans elle, Wine continue de charger ses propres DLL.
+    if WINEPREFIX="$WINEPREFIX" wine reg add 'HKCU\Software\Wine\DllOverrides' /v '*' /d native,builtin /f >/dev/null 2>&1; then :; fi
+    for d in msvcp140 msvcp140_1 msvcp140_2 msvcp140_atomic_wait msvcp140_codecvt_ids vcruntime140 vcruntime140_1 concrt140; do
+        WINEPREFIX="$WINEPREFIX" wine reg add 'HKCU\Software\Wine\DllOverrides' /v "$d" /d native,builtin /f >/dev/null 2>&1
+    done
+    wineserver -w 2>/dev/null
+    V="$(version_fichier "$WINEPREFIX/drive_c/windows/system32/msvcp140.dll")"
+    [ -n "$V" ] && echo "$V" > "$STAMP_VC"
 fi
-V="$(version_vcpp)"
+V="$(version_fichier "$WINEPREFIX/drive_c/windows/system32/msvcp140.dll")"
 if [ -n "$V" ]; then
     log "runtime Visual C++ : $V"
     case "$V" in
@@ -117,7 +163,7 @@ if [ -n "$V" ]; then
         *) log "ATTENTION : l'outil demande 14.44 ou plus, $V est installe." ;;
     esac
 else
-    log "runtime Visual C++ : version illisible dans le registre du prefixe"
+    log "runtime Visual C++ : version illisible"
 fi
 
 # --- 2b. Mot de passe VNC : appliquer le reglage du panneau, et l'afficher ---
