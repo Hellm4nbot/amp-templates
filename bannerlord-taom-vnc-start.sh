@@ -320,6 +320,21 @@ else
     log "   a creer en 777) : voir la note du template."
 fi
 
+# Les donnees d'hote vivent a la racine du conteneur, donc hors de l'onglet
+# Fichiers d'AMP qui ne montre que le dossier de donnees. On en tient une copie
+# dans data/partage : l'operateur peut ainsi lire et recuperer ces fichiers
+# depuis le panneau, sans droit particulier.
+(
+    while :; do
+        if [ -d /TAOM-Coop-HostData-v0325 ]; then
+            mkdir -p "$ROOT/data/partage/Donnees-hote-outil" 2>/dev/null
+            cp -au /TAOM-Coop-HostData-v0325/. "$ROOT/data/partage/Donnees-hote-outil/" 2>/dev/null
+        fi
+        sleep 60
+    done
+) &
+log "copie des donnees d'hote dans data/partage/Donnees-hote-outil (onglet Fichiers)"
+
 PARTAGE="$ROOT/data/partage"
 DOCS_WINE="$WINEPREFIX/drive_c/users/$UTILISATEUR_WINE_NOM/Documents"
 mkdir -p "$PARTAGE" 2>/dev/null
