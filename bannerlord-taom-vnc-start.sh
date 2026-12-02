@@ -299,6 +299,18 @@ UTILISATEUR_WINE_NOM="$(id -un 2>/dev/null || echo amp)"
 # pointe donc Documents vers data/partage, visible dans le panneau — ce que
 # l'outil exporte (liste de mods, sauvegardes) y apparait, et ce qu'on y depose
 # se retrouve dans ses dialogues.
+# --- 3a-ter. Lecteur Y: sur le dossier de jeu --------------------------------
+# L'outil place ses donnees d'hote a cote du jeu, a une adresse qu'il fabrique
+# lui-meme : <lecteur>:\TAOM-Coop-HostData-v0325\Game Saves. Avec le jeu sur Z:,
+# cela tombe a la racine du conteneur, ou l'instance n'a pas le droit d'ecrire —
+# d'ou « Acces refuse au chemin Z:\TAOM-Coop-HostData-v0325\Game Saves ».
+# On expose donc le dossier de donnees comme lecteur Y: : l'outil ecrit alors
+# dans l'instance, la ou c'est permis et la ou cela survit aux redemarrages.
+mkdir -p "$WINEPREFIX/dosdevices" 2>/dev/null
+ln -sfn "$ROOT/data" "$WINEPREFIX/dosdevices/y:" 2>/dev/null
+mkdir -p "$ROOT/data/TAOM-Coop-HostData-v0325/Game Saves" 2>/dev/null
+log "lecteur Y: expose sur le dossier de jeu (donnees d'hote de l'outil)"
+
 PARTAGE="$ROOT/data/partage"
 DOCS_WINE="$WINEPREFIX/drive_c/users/$UTILISATEUR_WINE_NOM/Documents"
 mkdir -p "$PARTAGE" 2>/dev/null
