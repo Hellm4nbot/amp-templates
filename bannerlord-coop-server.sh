@@ -492,6 +492,24 @@ start() {
         chaine="${chaine:+$chaine*}$extra"
     done
     [[ -n "$chaine" ]] || die 'Reglage Modules vide : indique au moins Native,SandBoxCore,Sandbox'
+    # Un module cite mais absent du disque ne se voit qu au milieu du chargement du
+    # moteur, sous la forme d un « Could not load file or assembly » trompeur :
+    # on le signale avant, avec la liste exacte des manquants.
+    local manquants='' dossier trouve
+    for extra in ${chaine//\*/ }; do
+        dossier="$ROOT/server/engine/Modules/$extra"
+        if [[ ! -d "$dossier" ]]; then
+            trouve=''
+            for cand in "$ROOT/server/engine/Modules"/*/; do
+                [[ "${cand%/}" != *"${dossier##*/}" ]] && [[ "$(basename -- "${cand%/}" | tr 'A-Z' 'a-z')" == "$(printf '%s' "$extra" | tr 'A-Z' 'a-z')" ]] && { trouve=$cand; break; }
+            done
+            [[ -n "$trouve" ]] || manquants="$manquants $extra"
+        fi
+    done
+    if [[ -n "$manquants" ]]; then
+        log "ATTENTION : modules demandes mais absents de engine/Modules :$manquants"
+        log 'Renseigne « Mods archive » pour les deposer, ou retire-les du reglage « Modules »'
+    fi
     chaine="$chaine*$module*DedicatedServer.Windows"
     log "modules charges : ${chaine//\*/ , }"
     # Le serveur compare DS_ACCEPT_EULA a « true » : une case AMP peut envoyer
