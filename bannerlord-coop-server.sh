@@ -448,8 +448,8 @@ main() {
     case "${1:-}" in
         fetch) fetch ;;
         init) settings ;;
-        prepare) [[ $# == 3 ]] || die 'Usage: bannerlord-coop-server.sh prepare GAME_PORT MODULE_ID'; prepare "$2" "$3" ;;
-        start) [[ $# == 2 ]] || die 'Usage: bannerlord-coop-server.sh start MODULE_ID'; start "$2" ;;
+        prepare) [[ $# -ge 2 ]] || die 'Usage: bannerlord-coop-server.sh prepare GAME_PORT [MODULE_ID]'; prepare "${2:-}" "${3:-}" ;;
+        start) start "${2:-}" ;;
         *) die 'Usage: bannerlord-coop-server.sh fetch|init|prepare GAME_PORT MODULE_ID|start MODULE_ID' ;;
     esac
 }
