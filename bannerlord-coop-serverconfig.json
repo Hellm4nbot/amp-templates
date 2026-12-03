@@ -122,13 +122,13 @@
     "DisplayName": "Modules",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",
-    "Description": "Liste complete des modules charges par le serveur, separes par des virgules, dans l ordre de chargement. Valeur par defaut : Native,SandBoxCore,Sandbox. Attention a l orthographe des Id : le module Sandbox s ecrit sans majuscule au b, son dossier s appelant SandBox. Les bibliotheques se mettent AVANT Native (exemple : Bannerlord.Harmony,Bannerlord.ButterLib,Bannerlord.UIExtenderEx,Bannerlord.MBOptionScreen,Native,SandBoxCore,SandBox), les mods de contenu apres. Le mod Coop et le module serveur sont ajoutes automatiquement en fin de liste. Les noms sont les Id des SubModule.xml, pas les noms d archives. Le client doit avoir exactement la meme liste et les memes versions.",
+    "Description": "Liste complete des modules charges par le serveur, separes par des virgules, dans l ordre de chargement. Valeur par defaut : Native,SandBoxCore,Sandbox. Attention a l orthographe des Id : le module Sandbox s ecrit sans majuscule au b, son dossier s appelant SandBox. Les mods de contenu se mettent apres les modules du jeu ; le mod Coop et le module serveur sont ajoutes automatiquement en fin de liste. Les noms sont les Id des SubModule.xml, pas les noms d archives. Le client doit avoir exactement la meme liste et les memes versions. Chaine de contenu verifiee sur le serveur dedie : Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons. Incompatibles, constates en service : Bannerlord.Harmony (SubModule compile .NET Framework), Bannerlord.ButterLib (exige BLSE, sortie code 5), Bannerlord.MBOptionScreen et Bannerlord.UIExtenderEx (interface), MoreNationsRemastered (patche des types client), MoreNationsRemasteredFix (interface), DedicatedServer.IGCoopCompat (ne charge qu avec Harmony), DualWield (depend de TAOM).",
     "FieldName": "ExtraModules",
     "InputType": "text",
     "ParamFieldName": "ExtraModules",
     "IncludeInCommandLine": false,
     "DefaultValue": "Native,SandBoxCore,Sandbox",
-    "Placeholder": "Bannerlord.Harmony,Bannerlord.ButterLib,Bannerlord.UIExtenderEx,Bannerlord.MBOptionScreen,Native,SandBoxCore,Sandbox,OpenSourceArmory",
+    "Placeholder": "Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons",
     "EnumValues": {}
   }
 ]

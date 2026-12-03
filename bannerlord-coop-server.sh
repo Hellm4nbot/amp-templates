@@ -326,6 +326,7 @@ prepare() {
         command -v "$binary" >/dev/null || die "Missing container dependency: $binary"
     done
     [[ -f "$game/.amp-coop-managed" && -f "$game/.amp-coop-ready" && -f "$game/engine/dotnet/dotnet.exe" ]] || die 'Complete Update to stage the server before Start'
+    activer_binaryformatter
     prepare_config "$port"
     data="$ROOT/data"
     name=$(jq -r '.saveName // "saveauto1"' "$data/server-config.json")
@@ -398,6 +399,13 @@ completer_assemblies() {
             [[ -f "$f" && ! -f "$b/$nom" ]] || continue
             # copie seulement si une DLL du module reclame cette assembly
             grep -aqs -- "${nom%.dll}" "$b"/*.dll || continue
+            # deja fournie par un autre module charge : on ne duplique pas,
+            # l hote Coop refuse deux assemblies de meme nom
+            local autre
+            for autre in "$depot"/*/bin/Win64_Shipping_Server; do
+                [[ "${autre%/*}" == "$b" ]] && continue
+                [[ -f "$autre/$nom" ]] && continue 2
+            done
             cp -f -- "$f" "$b/$nom"
             n=$((n + 1))
         done
@@ -409,6 +417,22 @@ completer_assemblies() {
         fi
     done
     [[ $total -gt 0 ]] || true
+}
+
+# Harmony (et donc tout mod qui patche) a besoin de BinaryFormatter, que .NET 8
+# desactive par defaut : le serveur va jusqu'a « NotSupportedException :
+# BinaryFormatter serialization ... disabled » au premier patch. Le reglage vit
+# dans les runtimeconfig.json du paquet, reecrits a chaque staging.
+activer_binaryformatter() {
+    local B="$ROOT/server/engine/bin/Win64_Shipping_Server" f n=0
+    for f in "$B"/*.runtimeconfig.json; do
+        [[ -f "$f" ]] || continue
+        grep -q 'EnableUnsafeBinaryFormatterSerialization": false' "$f" || continue
+        sed -i 's/"System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": false/"System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": true/' "$f"
+        n=$((n + 1))
+    done
+    [[ $n -gt 0 ]] && log "BinaryFormatter active dans $n fichiers runtimeconfig"
+    return 0
 }
 
 installer_depot() {
@@ -630,6 +654,23 @@ start() {
             [[ -n "$trouve" ]] || manquants="$manquants $extra"
         fi
     done
+    # Modules compiles pour le client : constates sur le serveur dedie, ils
+    # echouent au chargement ou au patch. On le dit avant, avec la raison.
+    local id client_only=0
+    for id in ${chaine//\*/ }; do
+        case "$id" in
+            Bannerlord.MBOptionScreen)    log "INCOMPATIBLE : $id — interface de reglages (View/GauntletUI absentes)" ;;
+            Bannerlord.UIExtenderEx)      log "INCOMPATIBLE : $id — extension d interface, client uniquement" ;;
+            Bannerlord.ButterLib)         log "INCOMPATIBLE : $id — exige BLSE.AssemblyResolver, sortie code 5 sinon" ;;
+            Bannerlord.Harmony)           log "INCOMPATIBLE : $id — SubModule compile .NET Framework (MarkSequencePoint)" ;;
+            MoreNationsRemastered)        log "INCOMPATIBLE : $id — patche des types client (ViewModelCollection)" ;;
+            MoreNationsRemasteredFix)     log "INCOMPATIBLE : $id — interface, TwoDimension absente" ;;
+            DualWield)                    log "INCOMPATIBLE : $id — depend de TAOM.Dependencies et LOTRLOME_Armory" ;;
+            DedicatedServer.IGCoopCompat) log "INCOMPATIBLE : $id — ne charge qu avec Bannerlord.Harmony, lui-meme incompatible" ;;
+            *) : ;;
+        esac
+    done
+
     # Modules compiles contre des assemblies client (View, GauntletUI,
     # TwoDimension) : le serveur dedie ne les embarque pas, le chargement echoue
     # au milieu des types. On les signale avant le lancement.
