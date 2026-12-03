@@ -406,7 +406,7 @@ preparer_mods() {
     # tout le telechargement et l'extraction (une archive de 8 Go, c'est long).
     COODSZ_MODS_ARCHIVE="$COODSZ_MODS_ARCHIVE" MODS_JEU="$MODS_JEU" MODS_SRV="$MODS_SRV" \
         CACHE_MODS="$CACHE_MODS" python3 -u - <<'PYMODS'
-import hashlib, os, shutil, subprocess, sys, tempfile, urllib.request, zipfile
+import hashlib, json, os, shutil, subprocess, sys, tempfile, urllib.request, zipfile
 
 brut = os.environ.get("COODSZ_MODS_ARCHIVE", "").replace("\n", ";").replace("\r", ";")
 entrees = [e.strip() for e in brut.split(";") if e.strip()]
@@ -473,16 +473,45 @@ for i, entree in enumerate(entrees, 1):
     url, sha = url.strip(), sha.strip().lower()
     nom = os.path.basename(url.split("?")[0].rstrip("/")) or "mod-%d.zip" % i
     archive = os.path.join(cache, nom)
-    if not (os.path.isfile(archive) and os.path.getsize(archive) > 0 and (not sha or empreinte(archive) == sha)):
+    tampon = archive + ".pose.json"
+    etat = {}
+    if os.path.isfile(tampon):
+        try:
+            with open(tampon, encoding="utf-8") as f:
+                etat = json.load(f)
+        except Exception:
+            etat = {}
+    # Meme archive deja posee : on ne retelecharge pas, on ne reextrait pas. Les
+    # 21 Go d'archives d'un serveur modde ne doivent pas etre redeplies a chaque
+    # demarrage. Une empreinte differente dans le reglage force la remise en place.
+    if etat.get("jeu") and etat.get("modules") and (not sha or etat.get("sha") == sha):
+        log("deja en place : %s (%s)" % (nom, ", ".join(etat["modules"])))
+        if os.path.isdir(srv) and not etat.get("srv"):
+            for m in etat["modules"]:
+                src = os.path.join(jeu, m)
+                if not os.path.isdir(src):
+                    continue
+                dst = os.path.join(srv, m)
+                if os.path.isdir(dst):
+                    shutil.rmtree(dst)
+                shutil.copytree(src, dst)
+                log("copie cote serveur : %s" % dst)
+            etat["srv"] = True
+            with open(tampon, "w", encoding="utf-8") as f:
+                json.dump(etat, f)
+        continue
+
+    if not (os.path.isfile(archive) and os.path.getsize(archive) > 0
+            and (not sha or empreinte(archive) == sha)):
         try:
             log("telechargement : %s" % nom)
-            tmp = archive + ".part"
-            urllib.request.urlretrieve(url, tmp)
-            if sha and empreinte(tmp) != sha:
-                os.remove(tmp)
+            partiel = archive + ".part"
+            urllib.request.urlretrieve(url, partiel)
+            if sha and empreinte(partiel) != sha:
+                os.remove(partiel)
                 log("empreinte incorrecte pour %s : archive ecartee" % nom)
                 continue
-            os.replace(tmp, archive)
+            os.replace(partiel, archive)
         except Exception as ex:
             log("echec du telechargement de %s : %s" % (nom, ex))
             continue
@@ -501,13 +530,11 @@ for i, entree in enumerate(entrees, 1):
     modules = dossiers_modules(tmp, nom)
     if len(modules) > 1:
         log("%s contient %d modules : %s" % (nom, len(modules), ", ".join(m[1] for m in modules)))
-    if not os.path.isdir(srv):
+    serveur_pret = os.path.isdir(srv)
+    if not serveur_pret:
         log("cote serveur : %s absent (Prepare server pas encore fait) — mod pose dans le jeu seulement" % srv)
-        cibles = [jeu]
-    else:
-        cibles = [jeu, srv]
     for source, nom_module in modules:
-        for etiquette, cible in (("jeu", jeu), ("serveur", srv))[:len(cibles)]:
+        for etiquette, cible in ([("jeu", jeu), ("serveur", srv)] if serveur_pret else [("jeu", jeu)]):
             os.makedirs(cible, exist_ok=True)
             dest = os.path.join(cible, nom_module)
             if os.path.isdir(dest):
@@ -515,8 +542,9 @@ for i, entree in enumerate(entrees, 1):
             shutil.copytree(source, dest)
             log("pose cote %s : %s" % (etiquette, dest))
     shutil.rmtree(tmp, ignore_errors=True)
-    if len(cibles) == 2:
-        open(os.path.join(cache, nom + ".pose"), "w").write(sha or "sans-empreinte")
+    with open(tampon, "w", encoding="utf-8") as f:
+        json.dump({"sha": sha, "modules": [m[1] for m in modules],
+                   "jeu": True, "srv": serveur_pret}, f)
 log("mods en place : l'outil les voit dans sa page Mods, a cocher un par un")
 PYMODS
 }
