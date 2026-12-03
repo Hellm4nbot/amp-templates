@@ -427,11 +427,34 @@ def extraire(archive, dest):
                 return True
     return False
 
-def dossier_module(tmp, nom_archive):
-    entrees = [e for e in os.listdir(tmp) if not e.startswith("__MACOSX")]
-    if len(entrees) == 1 and os.path.isdir(os.path.join(tmp, entrees[0])):
-        return os.path.join(tmp, entrees[0]), entrees[0]
-    return tmp, os.path.splitext(nom_archive)[0]
+def _utile(d):
+    return [e for e in sorted(os.listdir(d))
+            if e not in ("__MACOSX", "Thumbs.db") and not e.startswith(".")]
+
+def dossiers_modules(tmp, nom_archive):
+    """Rend [(chemin du module, nom du dossier)] quel que soit le rangement de
+    l'archive : Modules/Nom, Enveloppe/Modules/Nom, un seul dossier, ou des
+    fichiers a plat. Une archive peut porter plusieurs modules."""
+    racine = tmp
+    entrees = _utile(racine)
+    dernier = None
+    for _ in range(3):
+        if len(entrees) == 1 and os.path.isdir(os.path.join(racine, entrees[0])) \
+                and entrees[0].lower() != "modules":
+            dernier = entrees[0]
+            racine = os.path.join(racine, entrees[0])
+            entrees = _utile(racine)
+            continue
+        break
+    for e in entrees:
+        if e.lower() == "modules" and os.path.isdir(os.path.join(racine, e)):
+            d = os.path.join(racine, e)
+            mods = [x for x in _utile(d) if os.path.isdir(os.path.join(d, x))]
+            if mods:
+                return [(os.path.join(d, x), x) for x in mods]
+    if len(entrees) == 1 and os.path.isdir(os.path.join(racine, entrees[0])):
+        return [(os.path.join(racine, entrees[0]), entrees[0])]
+    return [(racine, dernier or os.path.splitext(nom_archive)[0])]
 
 for i, entree in enumerate(entrees, 1):
     url, _, sha = entree.partition("|")
@@ -459,19 +482,26 @@ for i, entree in enumerate(entrees, 1):
         log("extraction impossible pour %s" % nom)
         shutil.rmtree(tmp, ignore_errors=True)
         continue
-    source, nom_module = dossier_module(tmp, nom)
+    if not any(f for _, _, fs in os.walk(tmp) for f in fs):
+        log("archive vide, rien a poser : %s" % nom)
+        shutil.rmtree(tmp, ignore_errors=True)
+        continue
+    modules = dossiers_modules(tmp, nom)
+    if len(modules) > 1:
+        log("%s contient %d modules : %s" % (nom, len(modules), ", ".join(m[1] for m in modules)))
     if not os.path.isdir(srv):
         log("cote serveur : %s absent (Prepare server pas encore fait) — mod pose dans le jeu seulement" % srv)
         cibles = [jeu]
     else:
         cibles = [jeu, srv]
-    for etiquette, cible in (("jeu", jeu), ("serveur", srv))[:len(cibles)]:
-        os.makedirs(cible, exist_ok=True)
-        dest = os.path.join(cible, nom_module)
-        if os.path.isdir(dest):
-            shutil.rmtree(dest)
-        shutil.copytree(source, dest)
-        log("pose cote %s : %s" % (etiquette, dest))
+    for source, nom_module in modules:
+        for etiquette, cible in (("jeu", jeu), ("serveur", srv))[:len(cibles)]:
+            os.makedirs(cible, exist_ok=True)
+            dest = os.path.join(cible, nom_module)
+            if os.path.isdir(dest):
+                shutil.rmtree(dest)
+            shutil.copytree(source, dest)
+            log("pose cote %s : %s" % (etiquette, dest))
     shutil.rmtree(tmp, ignore_errors=True)
     if len(cibles) == 2:
         open(os.path.join(cache, nom + ".pose"), "w").write(sha or "sans-empreinte")
