@@ -529,6 +529,12 @@ poser_mods() {
     for entree in "${entrees[@]}"; do
         entree=$(printf '%s' "$entree" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
         [[ -n "$entree" ]] || continue
+        # Une URL d exemple recopiee depuis une description n est pas une archive :
+        # l ignorer vaut mieux que bloquer le demarrage sur un domaine inexistant.
+        if [[ "$entree" == *"://exemple"* || "$entree" == *"example.com"* || "$entree" == *"example.org"* ]]; then
+            log "mods : entree d exemple ignoree ($entree)"
+            continue
+        fi
         url=${entree%%|*}
         sha=""
         [[ "$entree" == *"|"* ]] && sha=$(printf '%s' "${entree#*|}" | tr 'A-Z' 'a-z')
