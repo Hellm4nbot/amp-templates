@@ -378,6 +378,108 @@ cd "$(dirname "$EXE")" || exit 1
 
 preparer_sauvegardes
 
+
+# --- 4c. Mods fournis par URL ------------------------------------------------
+# Un mod Nexus n'est telecharge par personne ici : l'outil Coodsz ne voit que ce
+# qui est deja dans Modules. On depose donc les archives aux deux endroits qui
+# comptent — Modules du jeu et Modules du serveur dedie — et l'operateur les
+# coche ensuite un par un dans l'outil, qui ecrit la liste du serveur.
+# Entrees separees par des points-virgules, chaque entree URL ou URL|sha256.
+preparer_mods() {
+    [ -n "${COODSZ_MODS_ARCHIVE:-}" ] || return 0
+    MODS_JEU="$ROOT/data/Modules"
+    MODS_SRV="$ROOT/data/partage/coop018/engine/Modules"
+    CACHE_MODS="$ROOT/data/.archives/mods"
+    mkdir -p "$MODS_JEU" "$CACHE_MODS" 2>/dev/null
+    log "mods : archives fournies par URL, vers $MODS_JEU"
+    COODSZ_MODS_ARCHIVE="$COODSZ_MODS_ARCHIVE" MODS_JEU="$MODS_JEU" MODS_SRV="$MODS_SRV" \
+        CACHE_MODS="$CACHE_MODS" python3 - <<'PYMODS'
+import hashlib, os, shutil, subprocess, sys, tempfile, urllib.request, zipfile
+
+brut = os.environ.get("COODSZ_MODS_ARCHIVE", "").replace("\n", ";").replace("\r", ";")
+entrees = [e.strip() for e in brut.split(";") if e.strip()]
+jeu = os.environ["MODS_JEU"]
+srv = os.environ["MODS_SRV"]
+cache = os.environ["CACHE_MODS"]
+
+def log(m):
+    print("[coodsz] %s" % m)
+
+def empreinte(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+def extraire(archive, dest):
+    try:
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(dest)
+        return True
+    except Exception:
+        pass
+    for outil in ("7z", "7za"):
+        if shutil.which(outil):
+            r = subprocess.run([outil, "x", "-y", "-o" + dest, archive],
+                               capture_output=True, text=True)
+            if r.returncode == 0:
+                return True
+    return False
+
+def dossier_module(tmp, nom_archive):
+    entrees = [e for e in os.listdir(tmp) if not e.startswith("__MACOSX")]
+    if len(entrees) == 1 and os.path.isdir(os.path.join(tmp, entrees[0])):
+        return os.path.join(tmp, entrees[0]), entrees[0]
+    return tmp, os.path.splitext(nom_archive)[0]
+
+for i, entree in enumerate(entrees, 1):
+    url, _, sha = entree.partition("|")
+    url, sha = url.strip(), sha.strip().lower()
+    nom = os.path.basename(url.split("?")[0].rstrip("/")) or "mod-%d.zip" % i
+    archive = os.path.join(cache, nom)
+    if not (os.path.isfile(archive) and os.path.getsize(archive) > 0 and (not sha or empreinte(archive) == sha)):
+        try:
+            log("telechargement : %s" % nom)
+            tmp = archive + ".part"
+            urllib.request.urlretrieve(url, tmp)
+            if sha and empreinte(tmp) != sha:
+                os.remove(tmp)
+                log("empreinte incorrecte pour %s : archive ecartee" % nom)
+                continue
+            os.replace(tmp, archive)
+        except Exception as ex:
+            log("echec du telechargement de %s : %s" % (nom, ex))
+            continue
+    else:
+        log("archive deja en cache : %s" % nom)
+
+    tmp = tempfile.mkdtemp(prefix="mods-", dir=cache)
+    if not extraire(archive, tmp):
+        log("extraction impossible pour %s" % nom)
+        shutil.rmtree(tmp, ignore_errors=True)
+        continue
+    source, nom_module = dossier_module(tmp, nom)
+    if not os.path.isdir(srv):
+        log("cote serveur : %s absent (Prepare server pas encore fait) — mod pose dans le jeu seulement" % srv)
+        cibles = [jeu]
+    else:
+        cibles = [jeu, srv]
+    for etiquette, cible in (("jeu", jeu), ("serveur", srv))[:len(cibles)]:
+        os.makedirs(cible, exist_ok=True)
+        dest = os.path.join(cible, nom_module)
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        shutil.copytree(source, dest)
+        log("pose cote %s : %s" % (etiquette, dest))
+    shutil.rmtree(tmp, ignore_errors=True)
+    if len(cibles) == 2:
+        open(os.path.join(cache, nom + ".pose"), "w").write(sha or "sans-empreinte")
+log("mods en place : l'outil les voit dans sa page Mods, a cocher un par un")
+PYMODS
+}
+preparer_mods
+
 # --- 5. Lancement de l'outil -----------------------------------------------
 EXE="$(find "$ROOT/app" -maxdepth 4 -name 'Coodsz Coop Client Launcher.exe' -printf '%T@\t%p\n' 2>/dev/null | sort -rn | head -1 | cut -f2-)"
 if [ -z "$EXE" ]; then

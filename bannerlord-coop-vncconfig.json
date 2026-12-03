@@ -48,6 +48,22 @@
   "EnumValues": {}
  },
  {
+  "DisplayName": "Mods archive",
+  "Category": "Coodsz Coop",
+  "Subcategory": "Mods:settings:3b",
+  "Description": "Une ou plusieurs archives de mods, dezippees au demarrage dans Modules du jeu et dans Modules du serveur dedie. Entrees separees par des points-virgules, chaque entree URL ou URL|sha256. Les mods sont ensuite coches un par un dans l'outil, qui ecrit la liste du serveur : le client doit avoir exactement le meme ensemble.",
+  "Keywords": "mods,modules,archive,nexus",
+  "FieldName": "ModsArchive",
+  "InputType": "text",
+  "ParamFieldName": "$.ModsArchive",
+  "IncludeInCommandLine": false,
+  "ExcludeFromImport": false,
+  "DefaultValue": "",
+  "Placeholder": "https://…/OpenSourceArmory.zip|sha256; https://…/autre.zip",
+  "Required": false,
+  "EnumValues": {}
+ },
+ {
   "DisplayName": "Coop server archive",
   "Category": "Coodsz Coop",
   "Subcategory": "Serveur:settings:4",
