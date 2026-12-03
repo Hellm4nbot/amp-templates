@@ -3,7 +3,7 @@
   "Protocol": "TCP",
   "Port": 8652,
   "Ref": "NoVNCPort",
-  "Name": "Interface de l'outil (navigateur)",
+  "Name": "NoVNCPort",
   "Description": "Interface de l'outil Coodsz dans le navigateur. Le conteneur ecoute ce numero en dur : ne le change pas sans reconstruire l'image. Ouvrir http://adresse:8652/vnc.html ; le mot de passe VNC s'affiche dans la console a chaque demarrage, ou s'impose par le reglage VNC Password."
  },
  {

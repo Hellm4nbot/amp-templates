@@ -265,13 +265,23 @@ case "$WEBPORT" in ''|*'{{'*) WEBPORT=8642 ;; esac
 # tombe alors sur un port publie mais ferme. On ouvre donc un relais sur toute la
 # plage que l'onglet Ports est susceptible d'afficher. Inoffensif : seuls les
 # numeros reellement publies par AMP sont joignables depuis l'exterieur.
-for p in 8643 8644 8645 8646 8647 8648; do
+# Plage de relais : 8642 (le port code en dur dans l'image) jusqu'a 8660, plus
+# le numero declare au template s'il tombe en dehors. AMP fige le port publie a la
+# creation de l'instance et le nom du port n'est pas toujours celui qu'attend la
+# variable : plutot que de deviner, on couvre la plage. 19 processus websockify
+# de quelques megaoctets, et seuls les ports reellement publies sont joignables.
+CANDIDATS="8642 8643 8644 8645 8646 8647 8648 8649 8650 8651 8652 8653 8654 8655 8656 8657 8658 8659 8660"
+case "$WEBPORT" in
+    ''|*[!0-9]*) : ;;
+    *) case " $CANDIDATS " in *" $WEBPORT "*) : ;; *) CANDIDATS="$CANDIDATS $WEBPORT" ;; esac ;;
+esac
+for p in $CANDIDATS; do
     pgrep -f "websockify.*$p" >/dev/null 2>&1 && continue
     websockify --web=/usr/share/novnc "$p" 127.0.0.1:5900 >"/tmp/websockify-$p.log" 2>&1 &
 done
 sleep 2
 OUVERT=""
-for p in 8642 8643 8644 8645 8646 8647 8648; do
+for p in $CANDIDATS; do
     pgrep -f "websockify.*$p" >/dev/null 2>&1 && OUVERT="$OUVERT $p"
 done
 log "noVNC : disponible sur$OUVERT (prends le numero de l'onglet Ports)"
