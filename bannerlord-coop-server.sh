@@ -80,17 +80,38 @@ fetch() {
         fi
         mv -f -- "$cache/$nom.part" "$cache/$nom"
     fi
-    tmp=$(mktemp -d "$cache/x.XXXXXX")
-    log 'extraction du serveur'
-    7z x -y -o"$tmp" "$cache/$nom" >/dev/null || { rm -rf -- "$tmp"; die "extraction de $nom impossible"; }
-    src="$tmp"
+    # L extraction est mise en cache par empreinte : sans cela chaque Update
+    # redepliait 2,5 Go alors que l archive n avait pas change.
+    local empreinte extrait
+    empreinte=$(sha256sum "$cache/$nom" | cut -d' ' -f1)
+    extrait="$cache/extrait-${empreinte:0:12}"
+    # Le temoin d extraction vit a cote du dossier, pas dedans : sinon il compte
+    # comme une entree et la recherche du dossier d enveloppe descend trop loin.
+    if [[ -f "$extrait.ok" ]]; then
+        log "extraction deja faite : ${empreinte:0:12}"
+    else
+        rm -rf -- "$extrait" "$extrait.ok"
+        tmp=$(mktemp -d "$cache/x.XXXXXX")
+        log 'extraction du serveur'
+        7z x -y -o"$tmp" "$cache/$nom" >/dev/null || { rm -rf -- "$tmp"; die "extraction de $nom impossible"; }
+        mv -f -- "$tmp" "$extrait" && : > "$extrait.ok"
+    fi
+    src="$extrait"
     while [[ $(find "$src" -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]] \
           && [[ -d "$(find "$src" -mindepth 1 -maxdepth 1 | head -1)" ]]; do
         src=$(find "$src" -mindepth 1 -maxdepth 1 | head -1)
     done
-    [[ -f "$src/engine/dotnet/dotnet.exe" ]] || { rm -rf -- "$tmp"; die 'archive inattendue : engine/dotnet/dotnet.exe absent'; }
+    [[ -f "$src/engine/dotnet/dotnet.exe" ]] || die 'archive inattendue : engine/dotnet/dotnet.exe absent'
+    # Rien a repoaser si le serveur porte deja la meme archive et que la liste de
+    # mods n a pas bouge : une liste modifiee, elle, impose une remise a plat
+    # pour que les modules retires disparaissent vraiment.
+    if [[ -f "$ROOT/server/.amp-coop-sha" ]] && [[ "$(cat "$ROOT/server/.amp-coop-sha")" == "$empreinte" ]] \
+       && [[ -f "$ROOT/server/.amp-coop-mods" ]] && [[ "$(cat "$ROOT/server/.amp-coop-mods")" == "${MODS_ARCHIVE:-}" ]]; then
+        log "serveur deja en place, rien a refaire : $nom"
+        return 0
+    fi
     stage_server "$src"
-    rm -rf -- "$tmp"
+    printf '%s' "$empreinte" > "$ROOT/server/.amp-coop-sha"
     log "serveur en place : $nom"
 }
 
@@ -255,6 +276,7 @@ prepare() {
 # juste apres la copie, et jamais par-dessus une installation utilisateur.
 # Entrees separees par des points-virgules, chaque entree URL ou URL|sha256.
 poser_mods() {
+    [[ ! -d "$ROOT/server" ]] || printf '%s' "${MODS_ARCHIVE:-}" > "$ROOT/server/.amp-coop-mods"
     [[ -n "$MODS_ARCHIVE" ]] || return 0
     local cibles="$ROOT/server/engine/Modules" cache="$ROOT/.mods-cache" entree url sha nom tmp dossier m
     [[ -d "$cibles" ]] || { log 'mods : engine/Modules absent, pose ignoree'; return 0; }
