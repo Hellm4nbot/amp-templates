@@ -362,7 +362,7 @@ prepare() {
 poser_mods() {
     [[ ! -d "$ROOT/server" ]] || printf '%s' "${MODS_ARCHIVE:-}" > "$ROOT/server/.amp-coop-mods"
     [[ -n "$MODS_ARCHIVE" ]] || return 0
-    local cibles="$ROOT/server/engine/Modules" cache="$ROOT/.mods-cache" entree url sha nom tmp dossier m
+    local cibles="$ROOT/server/engine/Modules" cache="$ROOT/.mods-cache" entree url sha nom tmp dossier m poses_nb=0 poses_liste=""
     [[ -d "$cibles" ]] || { log 'mods : engine/Modules absent, pose ignoree'; return 0; }
     mkdir -p -- "$cache"
     log "mods : pose dans $cibles"
@@ -387,6 +387,19 @@ poser_mods() {
         else
             log "archive deja en cache : $nom"
         fi
+        # deja pose et toujours present : rien a refaire (l extraction de
+        # l armurerie, 8 Go, ne se rejoue pas a chaque demarrage)
+        if [[ -f "$cache/$nom.pose" ]]; then
+            local deja=1 pm
+            while IFS= read -r pm; do
+                [[ -n "$pm" && -d "$cibles/$pm" ]] || deja=0
+            done < "$cache/$nom.pose"
+            if [[ $deja -eq 1 ]]; then
+                log "deja en place : $nom"
+                continue
+            fi
+        fi
+        poses_nb=0
         tmp=$(mktemp -d "$cache/x.XXXXXX")
         if command -v 7z >/dev/null; then
             7z x -y -o"$tmp" "$cache/$nom" >/dev/null 2>&1 || { log "extraction impossible : $nom"; rm -rf -- "$tmp"; continue; }
@@ -412,7 +425,7 @@ poser_mods() {
         elif [[ -f "$tmp/SubModule.xml" ]]; then
             # fichiers a la racine : le dossier porte le nom de l archive, sans extension
             m=$(basename -- "$nom"); m="${m%.*}"
-            rm -rf -- "$cibles/$m"; cp -a -- "$tmp" "$cibles/$m"; log "pose : $m"; rm -rf -- "$tmp"; continue
+            rm -rf -- "$cibles/$m"; cp -a -- "$tmp" "$cibles/$m"; log "pose : $m"; poses_nb=$((poses_nb + 1)); poses_liste="$poses_liste $m"; rm -rf -- "$tmp"; continue
         else
             poses="$tmp"
         fi
@@ -423,8 +436,12 @@ poser_mods() {
             rm -rf -- "$cibles/$m"
             cp -a -- "$dossier" "$cibles/$m"
             log "pose : $m"
+            poses_nb=$((poses_nb + 1)); poses_liste="$poses_liste $m"
         done
-        if [[ ! -d "$tmp/Modules" && ! -f "$tmp/SubModule.xml" ]]; then
+        if [[ $poses_nb -gt 0 ]]; then
+            printf '%s\n' $poses_liste | sort -u > "$cache/$nom.pose"
+            poses_liste=""
+        else
             log "rien a poser dans $nom (aucun SubModule.xml)"
         fi
         rm -rf -- "$tmp"
