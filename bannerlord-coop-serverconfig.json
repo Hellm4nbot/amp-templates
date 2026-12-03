@@ -13,6 +13,19 @@
     "EnumValues": {}
   },
   {
+    "DisplayName": "Saves archive",
+    "Category": "Co-op:stadia_controller",
+    "Subcategory": "Server:dns:1",
+    "Description": "Sauvegardes pretes a jouer, deposees dans Game Saves a chaque preparation. Plusieurs elements separes par des points-virgules, chacun « URL » ou « URL|sha256 ». Un fichier .sav est pose tel quel ; une archive (.zip, .7z) est ouverte et tous les .sav qu elle contient sont poses. Utile pour un monde genere avec des mods de carte, qu un serveur ne peut pas recreer sans les mods. Aucune sauvegarde deja presente n est ecrasee : une partie en cours est toujours conservee. Laisser vide pour le comportement normal : la sauvegarde livree avec le pack serveur est copiee au premier demarrage sous le nom de sauvegarde choisi.",
+    "FieldName": "SavesArchive",
+    "InputType": "textarea",
+    "ParamFieldName": "SavesArchive",
+    "IncludeInCommandLine": false,
+    "DefaultValue": "",
+    "Placeholder": "https://exemple/GAMEMODE.sav|sha256;https://exemple/autre-sauvegarde.zip",
+    "EnumValues": {}
+  },
+  {
     "DisplayName": "Server password",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",

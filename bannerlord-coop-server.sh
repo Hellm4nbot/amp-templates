@@ -12,6 +12,14 @@ MODS_ARCHIVE=${MODS_ARCHIVE:-}
 EXTRA_MODULES=${EXTRA_MODULES:-}
 
 die() { printf '[coop] ERROR: %s\n' "$*" >&2; exit 1; }
+# Decodage des %XX d une URL, sans outil externe : printf %b interprete les
+# sequences \xNN.
+urldecode() {
+    local s=${1//\\/}
+    printf -v s '%b' "${s//%/\\x}"
+    printf '%s' "$s"
+}
+
 log() { printf '[coop] %s\n' "$*"; }
 
 settings() {
@@ -130,6 +138,67 @@ prepare_config() {
     mv -f -- "$temporary" "$old"
 }
 
+# Sauvegardes fournies par URL : un ou plusieurs elements separes par des
+# points-virgules, chaque element « URL » ou « URL|sha256 ». Un .sav est pose
+# tel quel, une archive est ouverte et tous ses .sav sont poses. Aucune
+# sauvegarde existante n est ecrasee : c est la partie en cours du serveur.
+poser_sauvegardes() {
+    local liste=${SAVES_ARCHIVE:-} entree url sha nom cible cache tmp f
+    [[ -n "$liste" && "$liste" != *'{{'* ]] || return 0
+    cible="$ROOT/data/Game Saves"
+    mkdir -p -- "$cible"
+    cache="$ROOT/.saves-cache"
+    mkdir -p -- "$cache"
+    local IFS=';'
+    for entree in $liste; do
+        entree=$(printf '%s' "$entree" | tr -d '[:space:]')
+        [[ -n "$entree" ]] || continue
+        url=${entree%%|*}
+        sha=''
+        [[ "$entree" == *'|'* ]] && sha=$(printf '%s' "${entree#*|}" | tr 'A-Z' 'a-z')
+        nom=$(urldecode "$(basename -- "${url%%\?*}")")
+        [[ -n "$nom" ]] || { log 'sauvegarde : entree illisible, ignoree'; continue; }
+        if [[ "$nom" == *.sav ]]; then
+            if [[ -f "$cible/$nom" ]]; then
+                log "sauvegarde deja en place, conservee : $nom"
+                continue
+            fi
+            curl -fL --retry 3 --retry-delay 5 -C - -o "$cache/$nom.part" "$url" \
+                || { log "sauvegarde : telechargement impossible : $nom"; continue; }
+            if [[ -n "$sha" ]] && [[ "$(sha256sum "$cache/$nom.part" | cut -d' ' -f1)" != "$sha" ]]; then
+                rm -f -- "$cache/$nom.part"
+                log "sauvegarde : empreinte incorrecte, ignoree : $nom"
+                continue
+            fi
+            mv -f -- "$cache/$nom.part" "$cible/$nom"
+            log "sauvegarde posee : $nom"
+            continue
+        fi
+        if [[ ! -f "$cache/$nom" ]]; then
+            curl -fL --retry 3 --retry-delay 5 -C - -o "$cache/$nom.part" "$url" \
+                || { log "sauvegarde : telechargement impossible : $nom"; continue; }
+            mv -f -- "$cache/$nom.part" "$cache/$nom"
+        fi
+        tmp=$(mktemp -d "$cache/x.XXXXXX")
+        if [[ "$nom" == *.zip ]] && command -v unzip >/dev/null; then
+            unzip -q -o "$cache/$nom" -d "$tmp" >/dev/null 2>&1 ||                 { rm -rf -- "$tmp"; log "sauvegarde : archive illisible : $nom"; continue; }
+        else
+            7z x -y -o"$tmp" "$cache/$nom" >/dev/null || \
+                { rm -rf -- "$tmp"; log "sauvegarde : archive illisible : $nom"; continue; }
+        fi
+        while IFS= read -r f; do
+            nom=$(basename -- "$f")
+            if [[ -f "$cible/$nom" ]]; then
+                log "sauvegarde deja en place, conservee : $nom"
+            else
+                cp -a -- "$f" "$cible/$nom"
+                log "sauvegarde posee : $nom"
+            fi
+        done < <(find "$tmp" -type f -name '*.sav')
+        rm -rf -- "$tmp"
+    done
+}
+
 prepare() {
     local port=$1 expected=$2 game="$ROOT/server" data name mid binary
     check_port "$port"
@@ -141,6 +210,7 @@ prepare() {
     data="$ROOT/data"
     name=$(jq -r '.saveName // "saveauto1"' "$data/server-config.json")
     mkdir -p -- "$data/Game Saves"
+    poser_sauvegardes
     if [[ ! -f "$data/Game Saves/$name.sav" ]]; then
         cp -- "$game/server-data/Game Saves/default_new_game.sav" "$data/Game Saves/$name.sav"
     fi
