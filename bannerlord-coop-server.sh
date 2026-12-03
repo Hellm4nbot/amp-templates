@@ -375,13 +375,64 @@ prepare() {
 # est reconstruit a chaque Update : cette pose a donc lieu a chaque preparation,
 # juste apres la copie, et jamais par-dessus une installation utilisateur.
 # Entrees separees par des points-virgules, chaque entree URL ou URL|sha256.
+# Installe les modules du depot dans server/engine/Modules par liens durs :
+# instantane meme pour l armurerie, et une remise a plat de server/ ne coute
+# qu une installation, pas une extraction.
+# Les modules compiles pour le client (CustomBattle, StoryMode, contenu)
+# referencent des assemblies d interface (View, GauntletUI, TwoDimension) que le
+# paquet serveur ne fournit pas : le module echoue au chargement des types. Le
+# module Coop, lui, les embarque — meme build, on les recopie dans les modules
+# qui les demandent mais ne les ont pas.
+completer_assemblies() {
+    local ref="$ROOT/server/engine/Modules/Coop/bin/Win64_Shipping_Server"
+    local depot="$ROOT/mods" cibles="$ROOT/server/engine/Modules"
+    [[ -d "$ref" && -d "$depot" ]] || return 0
+    local b m f nom n total=0
+    for b in "$depot"/*/bin/Win64_Shipping_Server; do
+        [[ -d "$b" ]] || continue
+        m=$(basename -- "$(dirname -- "$(dirname -- "$b")")")
+        [[ "$m" == "Coop" ]] && continue
+        n=0
+        for f in "$ref"/TaleWorlds.*.dll; do
+            nom=$(basename -- "$f")
+            [[ -f "$f" && ! -f "$b/$nom" ]] || continue
+            # copie seulement si une DLL du module reclame cette assembly
+            grep -aqs -- "${nom%.dll}" "$b"/*.dll || continue
+            cp -f -- "$f" "$b/$nom"
+            n=$((n + 1))
+        done
+        if [[ $n -gt 0 ]]; then
+            log "assemblies client completees : $m (+$n)"
+            # la copie est faite dans le depot : on repose le module installe
+            rm -rf -- "$cibles/$m"
+            total=$((total + n))
+        fi
+    done
+    [[ $total -gt 0 ]] || true
+}
+
+installer_depot() {
+    local depot="$ROOT/mods" cibles="$ROOT/server/engine/Modules" d m n=0
+    [[ -d "$depot" && -d "$cibles" ]] || return 0
+    for d in "$depot"/*/; do
+        [[ -d "$d" ]] || continue
+        m=$(basename -- "$d")
+        [[ -n "$m" ]] || continue
+        [[ -d "$cibles/$m" ]] && continue
+        cp -al -- "$d" "$cibles/$m" 2>/dev/null || cp -a -- "$d" "$cibles/$m"
+        n=$((n + 1))
+    done
+    [[ $n -gt 0 ]] && log "modules installes depuis le depot : $n"
+    return 0
+}
+
 poser_mods() {
     [[ ! -d "$ROOT/server" ]] || printf '%s' "${MODS_ARCHIVE:-}" > "$ROOT/server/.amp-coop-mods"
     [[ -n "$MODS_ARCHIVE" ]] || return 0
-    local cibles="$ROOT/server/engine/Modules" cache="$ROOT/.mods-cache" entree url sha nom tmp dossier m poses_nb=0 poses_liste=""
+    local cibles="$ROOT/server/engine/Modules" cache="$ROOT/.mods-cache" depot="$ROOT/mods" entree url sha nom tmp dossier m poses_nb=0 poses_liste=""
     [[ -d "$cibles" ]] || { log 'mods : engine/Modules absent, pose ignoree'; return 0; }
-    mkdir -p -- "$cache"
-    log "mods : pose dans $cibles"
+    mkdir -p -- "$cache" "$depot"
+    log "mods : pose dans $depot"
     IFS=';' read -r -a entrees <<< "$MODS_ARCHIVE"
     for entree in "${entrees[@]}"; do
         entree=$(printf '%s' "$entree" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
@@ -410,7 +461,7 @@ poser_mods() {
         if [[ -f "$cache/$nom.pose" ]]; then
             local deja=1 pm
             while IFS= read -r pm; do
-                [[ -n "$pm" && -d "$cibles/$pm" ]] || deja=0
+                [[ -n "$pm" && -d "$depot/$pm" ]] || deja=0
             done < "$cache/$nom.pose"
             if [[ $deja -eq 1 ]]; then
                 log "deja en place : $nom"
@@ -443,7 +494,7 @@ poser_mods() {
         elif [[ -f "$tmp/SubModule.xml" ]]; then
             # fichiers a la racine : le dossier porte le nom de l archive, sans extension
             m=$(basename -- "$nom"); m="${m%.*}"
-            rm -rf -- "$cibles/$m"; cp -a -- "$tmp" "$cibles/$m"; log "pose : $m"; poses_nb=$((poses_nb + 1)); poses_liste="$poses_liste $m"; rm -rf -- "$tmp"; continue
+            rm -rf -- "$depot/$m"; cp -a -- "$tmp" "$depot/$m"; log "pose : $m"; poses_nb=$((poses_nb + 1)); poses_liste="$poses_liste $m"; rm -rf -- "$tmp"; continue
         else
             poses="$tmp"
         fi
@@ -451,8 +502,8 @@ poser_mods() {
             [[ -d "$dossier" ]] || continue
             m=$(basename -- "$dossier")
             [[ -f "$dossier/SubModule.xml" ]] || continue
-            rm -rf -- "$cibles/$m"
-            cp -a -- "$dossier" "$cibles/$m"
+            rm -rf -- "$depot/$m"
+            cp -a -- "$dossier" "$depot/$m"
             log "pose : $m"
             poses_nb=$((poses_nb + 1)); poses_liste="$poses_liste $m"
         done
@@ -468,12 +519,14 @@ poser_mods() {
     # les siens dans Win64_Shipping_Server. Sans cette copie, Harmony et les autres
     # echouent au chargement (« Could not load file or assembly 0Harmony »).
     local b
-    for b in "$cibles"/*/bin; do
+    for b in "$depot"/*/bin; do
         [[ -d "$b/Win64_Shipping_Server" ]] && continue
         [[ -d "$b/Win64_Shipping_Client" ]] || continue
         cp -a -- "$b/Win64_Shipping_Client" "$b/Win64_Shipping_Server"
         log "binaires serveur : $(basename -- "$(dirname -- "$b")")"
     done
+    completer_assemblies
+    installer_depot
     log 'mods en place : renseigne le reglage « Modules » pour qu ils soient charges'
 }
 
