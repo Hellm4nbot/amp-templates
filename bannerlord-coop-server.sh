@@ -20,8 +20,11 @@ if [[ -z "${MODS_ARCHIVE:-}" || "${MODS_ARCHIVE:-}" == *'{{'* ]]; then
 fi
 # Trace des reglages recus : un champ vide se voit tout de suite, sans avoir a
 # chercher dans le panneau.
+LONG_BINS=${GAME_BINS_ARCHIVE:-}
+LONG_SAVES=${SAVES_ARCHIVE:-}
+LONG_SRV=${SERVER_ARCHIVE:-}
 printf '[coop] reglages recus : modules=%s mods=%s bins=%s saves=%s serveur=%s caracteres\n' \
-    "${#EXTRA_MODULES}" "${#MODS_ARCHIVE}" "${#GAME_BINS_ARCHIVE:-}" "${#SAVES_ARCHIVE:-}" "${#SERVER_ARCHIVE:-}" >&2
+    "${#EXTRA_MODULES}" "${#MODS_ARCHIVE}" "${#LONG_BINS}" "${#LONG_SAVES}" "${#LONG_SRV}" >&2
 
 die() { printf '[coop] ERROR: %s\n' "$*" >&2; exit 1; }
 # Decodage des %XX d une URL, sans outil externe : printf %b interprete les
