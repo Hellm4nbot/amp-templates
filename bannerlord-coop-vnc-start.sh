@@ -550,6 +550,17 @@ PYMODS
 }
 preparer_mods
 
+# --- 4e. Le jeu sous son vrai nom -------------------------------------------
+# Le selecteur de dossier de l'outil exige un dossier NOMME « Mount & Blade II
+# Bannerlord » : c'est ainsi que Steam l'installe. steamcmd, lui, ecrit dans
+# data/ (force_install_dir). On pose donc un lien portant le nom attendu, sinon
+# l'outil refuse le dossier et le serveur ne peut pas etre configure.
+if [ -d "$ROOT/data/bin/Win64_Shipping_Client" ]; then
+    ln -sfn "$ROOT/data" "$ROOT/Mount & Blade II Bannerlord" 2>/dev/null \
+        && log "jeu pointe par : Z:\\amp\\$(basename "$ROOT")\\Mount & Blade II Bannerlord" \
+        || log "lien du dossier de jeu non cree (droits) — utilise Z:\\amp\\$(basename "$ROOT")\\data"
+fi
+
 # --- 5. Lancement de l'outil -----------------------------------------------
 EXE="$(find "$ROOT/app" -maxdepth 4 -name 'Coodsz Coop Client Launcher.exe' -printf '%T@\t%p\n' 2>/dev/null | sort -rn | head -1 | cut -f2-)"
 if [ -z "$EXE" ]; then
