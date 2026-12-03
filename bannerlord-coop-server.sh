@@ -63,8 +63,12 @@ memoriser_reglages() {
         valeur=${paire#*:}
         fichier="$ROOT/data/$cle.txt"
         [[ -n "$valeur" ]] || continue
-        printf '%s' "$valeur" | tr ';' '\n' | sed '/^$/d' > "$fichier.tmp" \
-            && mv -f -- "$fichier.tmp" "$fichier"
+        # Meme regle que la pose : une URL d exemple n entre pas dans le cache,
+        # et un champ qui n en contient que laisse le cache intact.
+        printf '%s' "$valeur" | tr ';' '\n' | sed '/^$/d' \
+            | grep -v -e '://exemple' -e 'example\.com' -e 'example\.org' > "$fichier.tmp" || true
+        [[ -s "$fichier.tmp" ]] && mv -f -- "$fichier.tmp" "$fichier"
+        rm -f -- "$fichier.tmp"
     done
 }
 
