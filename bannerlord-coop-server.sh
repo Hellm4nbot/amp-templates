@@ -403,6 +403,16 @@ poser_mods() {
         fi
         rm -rf -- "$tmp"
     done
+    # Les mods du atelier ne livrent que des binaires client ; le serveur cherche
+    # les siens dans Win64_Shipping_Server. Sans cette copie, Harmony et les autres
+    # echouent au chargement (« Could not load file or assembly 0Harmony »).
+    local b
+    for b in "$cibles"/*/bin; do
+        [[ -d "$b/Win64_Shipping_Server" ]] && continue
+        [[ -d "$b/Win64_Shipping_Client" ]] || continue
+        cp -a -- "$b/Win64_Shipping_Client" "$b/Win64_Shipping_Server"
+        log "binaires serveur : $(basename -- "$(dirname -- "$b")")"
+    done
     log 'mods en place : renseigne le reglage « Modules » pour qu ils soient charges'
 }
 
