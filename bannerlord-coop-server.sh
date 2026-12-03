@@ -235,7 +235,14 @@ prepare() {
     fi
     mid=$(sed -n 's/.*<Id[[:space:]]*value="\([A-Za-z0-9_.-]*\)".*/\1/p' "$game/engine/Modules/Coop/SubModule.xml" | head -n 1)
     [[ "$mid" =~ ^[A-Za-z0-9_.-]+$ ]] || die 'Cannot read Coop module Id'
-    [[ "$expected" =~ ^[A-Za-z0-9_.-]+$ && "$mid" == "$expected" ]] || die "Installed module is $mid; template CoopModuleId must match it before Start"
+    # AMP passe {{CoopModuleId}} ; sur une instance creee avant ce reglage la
+    # valeur arrive vide, et l ancien controle bloquait le demarrage pour rien.
+    if [[ -z "$expected" || "$expected" == *'{{'* ]]; then
+        expected=$mid
+        log "CoopModuleId non transmis par AMP : module installe utilise ($mid)"
+    fi
+    [[ "$expected" =~ ^[A-Za-z0-9_.-]+$ && "$mid" == "$expected" ]] \
+        || die "Installed module is $mid; CoopModuleId du template vaut $expected"
     poser_mods
     log 'Pre-start preparation complete; AMP will launch the engine directly'
 }
@@ -383,7 +390,8 @@ track_players() {
 }
 
 start() {
-    local module=$1
+    local module=${1:-}
+    [[ -n "$module" && "$module" != *'{{'* ]] || module=Coop
     [[ "$module" =~ ^[A-Za-z0-9_.-]+$ ]] || die 'Invalid Coop module Id'
     cd -- "$ROOT/server/engine/bin/Win64_Shipping_Server"
     WINEPREFIX=$(wine_prefix)
