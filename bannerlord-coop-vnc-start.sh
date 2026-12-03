@@ -401,9 +401,11 @@ preparer_mods() {
     MODS_SRV="$ROOT/data/partage/coop018/engine/Modules"
     CACHE_MODS="$ROOT/data/.archives/mods"
     mkdir -p "$MODS_JEU" "$CACHE_MODS" 2>/dev/null
-    log "mods : archives fournies par URL, vers $MODS_JEU"
+    log "mods : archives fournies par URL, vers $MODS_JEU (telechargement puis extraction, la console se remplit au fil de l'eau)"
+    # python3 -u : sans desamorcage de tampon, la console reste muette pendant
+    # tout le telechargement et l'extraction (une archive de 8 Go, c'est long).
     COODSZ_MODS_ARCHIVE="$COODSZ_MODS_ARCHIVE" MODS_JEU="$MODS_JEU" MODS_SRV="$MODS_SRV" \
-        CACHE_MODS="$CACHE_MODS" python3 - <<'PYMODS'
+        CACHE_MODS="$CACHE_MODS" python3 -u - <<'PYMODS'
 import hashlib, os, shutil, subprocess, sys, tempfile, urllib.request, zipfile
 
 brut = os.environ.get("COODSZ_MODS_ARCHIVE", "").replace("\n", ";").replace("\r", ";")
