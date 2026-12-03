@@ -377,7 +377,9 @@ poser_mods() {
         [[ -n "$nom" && "$nom" != "." ]] || nom="mod-$(date +%s).zip"
         if [[ ! -s "$cache/$nom" ]] || { [[ -n "$sha" ]] && [[ "$(sha256sum "$cache/$nom" | cut -d' ' -f1)" != "$sha" ]]; }; then
             log "telechargement : $nom"
-            if ! curl -fsSL --retry 3 -o "$cache/$nom.part" "$url"; then
+            # Reprise : une coupure a 7 Go sur l armurerie ne doit pas repartir de
+            # zero, d ou le fichier .part et -C -.
+            if ! curl -fL --retry 5 --retry-delay 5 -C - -o "$cache/$nom.part" "$url"; then
                 log "echec du telechargement de $nom"; rm -f -- "$cache/$nom.part"; continue
             fi
             if [[ -n "$sha" ]] && [[ "$(sha256sum "$cache/$nom.part" | cut -d' ' -f1)" != "$sha" ]]; then
