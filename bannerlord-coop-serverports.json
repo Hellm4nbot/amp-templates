@@ -1,0 +1,9 @@
+[
+  {
+    "Protocol": "UDP",
+    "Port": 4254,
+    "Ref": "GamePort",
+    "Name": "Co-op game",
+    "Description": "Port de connexion directe des joueurs, ecrit dans data/server-config.json au demarrage. AMP attribue ce numero a la creation de l instance et le fige : s il est pris, change le port HOTE dans l onglet Ports."
+  }
+]
