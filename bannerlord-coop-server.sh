@@ -17,7 +17,7 @@ EXTRA_MODULES=${EXTRA_MODULES:-}
 repli_fichier() {
     local valeur=$1 fichier=$2
     if [[ -z "$valeur" || "$valeur" == *'{{'* ]]; then
-        [[ -s "$fichier" ]] && tr '\n' ';' < "$fichier"
+        [[ -s "$fichier" ]] && tr '\n' ';' < "$fichier" | sed 's/^;;*//; s/;;*$//'
         return 0
     fi
     printf '%s' "$valeur"
@@ -124,7 +124,8 @@ esac
 
 fetch() {
     [[ -n "${RUN_SERVER_ARCHIVE:-}" ]] || die 'Reglage « Server archive » vide : renseigne l URL de l archive du serveur dedie'
-    local url=${RUN_SERVER_ARCHIVE%%|*} sha='' nom cache tmp src
+    local url=${RUN_SERVER_ARCHIVE%%|*}
+    url=$(printf '%s' "$url" | sed 's/^[[:space:];]*//; s/[[:space:];]*$//') sha='' nom cache tmp src
     [[ "$RUN_SERVER_ARCHIVE" == *'|'* ]] && sha=$(printf '%s' "${RUN_SERVER_ARCHIVE#*|}" | tr 'A-Z' 'a-z' | tr -d '[:space:]')
     nom=$(basename -- "${url%%\?*}")
     [[ -n "$nom" && "$nom" != '.' ]] || die 'Nom d archive illisible dans le reglage « Server archive »'
