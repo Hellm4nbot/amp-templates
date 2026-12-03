@@ -13,6 +13,19 @@
     "EnumValues": {}
   },
   {
+    "DisplayName": "Game binaries archive",
+    "Category": "Co-op:stadia_controller",
+    "Subcategory": "Server:dns:1",
+    "Description": "Binaires de plateforme des modules du jeu, sans lesquels le moteur s arrete sur « Cannot find Modules/Native/bin/Win64_Shipping_Server/TaleWorlds.MountAndBlade.Platform.PC.dll ». Le colis serveur ne les contient pas. L archive doit porter les chemins Modules/<module>/bin/Win64_Shipping_Server/*.dll ; elle est deposee telle quelle dans server/engine/ a chaque preparation. Plusieurs entrees separees par des points-virgules, chacune « URL » ou « URL|sha256 ». On peut l obtenir en zippant, depuis une installation du jeu 1.5.7, les dossiers bin des modules Native, SandBox et SandBoxCore. Laisser vide si le pack en fournit.",
+    "FieldName": "GameBinsArchive",
+    "InputType": "textarea",
+    "ParamFieldName": "GameBinsArchive",
+    "IncludeInCommandLine": false,
+    "DefaultValue": "",
+    "Placeholder": "https://exemple/Modules-binaires-serveur-1.5.7.zip|sha256",
+    "EnumValues": {}
+  },
+  {
     "DisplayName": "Saves archive",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",

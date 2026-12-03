@@ -220,6 +220,63 @@ poser_sauvegardes() {
     done
 }
 
+# Binaires de plateforme des modules du jeu. Le colis serveur du CDN ne les
+# contient pas (Modules/Native/bin est absent) : sans eux le moteur s arrete sur
+# « Cannot find ..\..\Modules\Native\bin\Win64_Shipping_Server\
+# TaleWorlds.MountAndBlade.Platform.PC.dll ». L archive fournie porte des chemins
+# Modules/<module>/bin/Win64_Shipping_Server/... et se depose telle quelle dans
+# server/engine/.
+poser_binaires() {
+    [[ -n "${GAME_BINS_ARCHIVE:-}" && "${GAME_BINS_ARCHIVE:-}" != *'{{'* ]] || return 0
+    local liste=$GAME_BINS_ARCHIVE entree url sha nom cache tmp f rel m
+    [[ -d "$ROOT/server/engine" ]] || { log 'binaires : server/engine absent, pose ignoree'; return 0; }
+    cache="$ROOT/.bins-cache"
+    mkdir -p -- "$cache"
+    local IFS=';'
+    for entree in $liste; do
+        entree=$(printf '%s' "$entree" | tr -d '[:space:]')
+        [[ -n "$entree" ]] || continue
+        url=${entree%%|*}
+        sha=''
+        [[ "$entree" == *'|'* ]] && sha=$(printf '%s' "${entree#*|}" | tr 'A-Z' 'a-z')
+        nom=$(urldecode "$(basename -- "${url%%\?*}")")
+        if [[ ! -s "$cache/$nom" ]]; then
+            log "binaires : telechargement de $nom"
+            curl -fL --retry 3 --retry-delay 5 -C - -o "$cache/$nom.part" "$url" \
+                || { rm -f -- "$cache/$nom.part"; log "binaires : telechargement impossible : $nom"; continue; }
+            if [[ -n "$sha" ]] && [[ "$(sha256sum "$cache/$nom.part" | cut -d' ' -f1)" != "$sha" ]]; then
+                rm -f -- "$cache/$nom.part"
+                log "binaires : empreinte incorrecte, ignore : $nom"
+                continue
+            fi
+            mv -f -- "$cache/$nom.part" "$cache/$nom"
+        fi
+        tmp=$(mktemp -d "$cache/x.XXXXXX")
+        case "$nom" in
+            *.zip) python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$cache/$nom" "$tmp" \
+                       || { rm -rf -- "$tmp"; log "binaires : archive illisible : $nom"; continue; } ;;
+            *)     7z x -y -o"$tmp" "$cache/$nom" >/dev/null \
+                       || { rm -rf -- "$tmp"; log "binaires : archive illisible : $nom"; continue; } ;;
+        esac
+        if [[ -d "$tmp/Modules" ]]; then
+            while IFS= read -r f; do
+                rel=${f#"$tmp/"}
+                mkdir -p -- "$(dirname -- "$ROOT/server/engine/$rel")"
+                cp -f -- "$f" "$ROOT/server/engine/$rel"
+            done < <(find "$tmp/Modules" -type f)
+            log "binaires poses : $(basename -- "$nom")"
+        elif [[ -d "$tmp/bin" ]]; then
+            m=$(basename -- "$nom"); m="${m%.*}"
+            mkdir -p -- "$ROOT/server/engine/Modules/$m/bin"
+            cp -a -- "$tmp/bin/." "$ROOT/server/engine/Modules/$m/bin/"
+            log "binaires poses : $m"
+        else
+            log "binaires : aucune arborescence Modules/ ou bin/ dans $nom"
+        fi
+        rm -rf -- "$tmp"
+    done
+}
+
 prepare() {
     local port=$1 expected=$2 game="$ROOT/server" data name mid binary
     check_port "$port"
@@ -236,7 +293,7 @@ prepare() {
         cp -- "$game/server-data/Game Saves/default_new_game.sav" "$data/Game Saves/$name.sav"
     fi
     WINEPREFIX=$(wine_prefix)
-    export WINEPREFIX WINEARCH=win64 WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml='
+    export WINEPREFIX WINEARCH=win64 WINEDEBUG=-all WINEDLLOVERRIDES='mshtml='
     # The marker is written only after a complete initialization, so a prefix
     # left behind by an interrupted wineboot is rebuilt instead of reused.
     if [[ ! -f "$WINEPREFIX/.amp-coop-prefix-ok" || ! -f "$WINEPREFIX/system.reg" ]]; then
@@ -265,6 +322,7 @@ prepare() {
     [[ "$expected" =~ ^[A-Za-z0-9_.-]+$ && "$mid" == "$expected" ]] \
         || die "Installed module is $mid; CoopModuleId du template vaut $expected"
     poser_mods
+    poser_binaires
     log 'Pre-start preparation complete; AMP will launch the engine directly'
 }
 
@@ -436,7 +494,15 @@ start() {
     [[ -n "$chaine" ]] || die 'Reglage Modules vide : indique au moins Native,SandBoxCore,Sandbox'
     chaine="$chaine*$module*DedicatedServer.Windows"
     log "modules charges : ${chaine//\*/ , }"
+    # Le serveur compare DS_ACCEPT_EULA a « true » : une case AMP peut envoyer
+    # 1, on, oui ou True selon la version, d ou la normalisation.
+    local eula
+    case "$(printf '%s' "${DS_ACCEPT_EULA:-}" | tr 'A-Z' 'a-z')" in
+        1|true|yes|on|oui) eula=true ;;
+        *) eula=false ;;
+    esac
     env "WINEPREFIX=$WINEPREFIX" "BANNERLORD_USER_DIR=Z:$ROOT/data" "COOP_DATA_DIR=Z:$ROOT/data" \
+      "DS_ACCEPT_EULA=$eula" \
       "DOTNET_ROOT=Z:$ROOT/server/engine/dotnet" \
       xvfb-run -a socat STDIO \
       "EXEC:wine ../../dotnet/dotnet.exe TaleWorlds.Starter.DotNetCore.dll _MODULES_*$chaine*_MODULES_,pty,setsid,ctty,echo=0,inlcr" \
