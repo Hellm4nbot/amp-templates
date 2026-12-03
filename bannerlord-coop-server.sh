@@ -27,6 +27,22 @@ SERVER_ARCHIVE=$(repli_fichier "${SERVER_ARCHIVE:-}" "$ROOT/data/server-archive.
 GAME_BINS_ARCHIVE=$(repli_fichier "${GAME_BINS_ARCHIVE:-}" "$ROOT/data/bins.txt")
 SAVES_ARCHIVE=$(repli_fichier "${SAVES_ARCHIVE:-}" "$ROOT/data/saves.txt")
 
+# Recupere une archive : URL distante, ou fichier simplement depose dans data/
+# (une archive de 3 Mo n a pas besoin d etre hebergee pour arriver ici).
+recuperer_fichier() {
+    local src=$1 dest=$2 local f
+    src=${src#file://}
+    case "$src" in
+        http://*|https://*)
+            curl -fL --retry 5 --retry-delay 5 -C - -o "$dest" "$src" ;;
+        *)
+            f=$src
+            [[ -f "$f" ]] || f="$ROOT/data/$(basename -- "$src")"
+            [[ -f "$f" ]] || return 1
+            cp -f -- "$f" "$dest" ;;
+    esac
+}
+
 # Trace des reglages recus, au demarrage seulement : dans une etape d Update
 # l environnement n est pas pose, tout y apparaitrait a zero.
 tracer_reglages() {
@@ -268,8 +284,8 @@ poser_binaires() {
         nom=$(urldecode "$(basename -- "${url%%\?*}")")
         if [[ ! -s "$cache/$nom" ]]; then
             log "binaires : telechargement de $nom"
-            curl -fL --retry 3 --retry-delay 5 -C - -o "$cache/$nom.part" "$url" \
-                || { rm -f -- "$cache/$nom.part"; log "binaires : telechargement impossible : $nom"; continue; }
+            recuperer_fichier "$url" "$cache/$nom.part" \
+                || { rm -f -- "$cache/$nom.part"; log "binaires : archive introuvable : $nom"; continue; }
             if [[ -n "$sha" ]] && [[ "$(sha256sum "$cache/$nom.part" | cut -d' ' -f1)" != "$sha" ]]; then
                 rm -f -- "$cache/$nom.part"
                 log "binaires : empreinte incorrecte, ignore : $nom"
@@ -379,7 +395,7 @@ poser_mods() {
             log "telechargement : $nom"
             # Reprise : une coupure a 7 Go sur l armurerie ne doit pas repartir de
             # zero, d ou le fichier .part et -C -.
-            if ! curl -fL --retry 5 --retry-delay 5 -C - -o "$cache/$nom.part" "$url"; then
+            if ! recuperer_fichier "$url" "$cache/$nom.part"; then
                 log "echec du telechargement de $nom"; rm -f -- "$cache/$nom.part"; continue
             fi
             if [[ -n "$sha" ]] && [[ "$(sha256sum "$cache/$nom.part" | cut -d' ' -f1)" != "$sha" ]]; then
@@ -561,6 +577,24 @@ start() {
             [[ -n "$trouve" ]] || manquants="$manquants $extra"
         fi
     done
+    # Modules compiles contre des assemblies client (View, GauntletUI,
+    # TwoDimension) : le serveur dedie ne les embarque pas, le chargement echoue
+    # au milieu des types. On les signale avant le lancement.
+    local client='' extra d asm
+    for extra in ${chaine//\*/ }; do
+        for d in "$ROOT/server/engine/Modules/$extra"/bin/Win64_Shipping_Server/*.dll; do
+            [[ -f "$d" ]] || continue
+            for asm in TaleWorlds.MountAndBlade.View TaleWorlds.TwoDimension TaleWorlds.MountAndBlade.GauntletUI; do
+                grep -aq "$asm" "$d" || continue
+                [[ -f "${d%/*}/$asm.dll" ]] && continue
+                client="$client $extra (il manque $asm.dll)"
+                break 2
+            done
+        done
+    done
+    if [[ -n "$client" ]]; then
+        log "ATTENTION : modules compiles pour le client (View/GauntletUI/TwoDimension), ils echoueront ici :$client"
+    fi
     if [[ -n "$manquants" ]]; then
         log "ATTENTION : modules demandes mais absents de engine/Modules :$manquants"
         log 'Renseigne « Mods archive » pour les deposer, ou retire-les du reglage « Modules »'
