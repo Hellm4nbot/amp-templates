@@ -9,22 +9,31 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 MODS_ARCHIVE=${MODS_ARCHIVE:-}
 EXTRA_MODULES=${EXTRA_MODULES:-}
 
-# Repli par fichier : les reglages « archive » d AMP3 n arrivent pas toujours
-# jusqu au conteneur. Si le reglage est vide, on lit data/mods.txt (une entree
-# par ligne, ou separees par des points-virgules), deposable par l onglet
-# Fichiers sans dependre du panneau de configuration.
-if [[ -z "${MODS_ARCHIVE:-}" || "${MODS_ARCHIVE:-}" == *'{{'* ]]; then
-    if [[ -s "$ROOT/data/mods.txt" ]]; then
-        MODS_ARCHIVE=$(tr '\n' ';' < "$ROOT/data/mods.txt")
+# Repli par fichier : les reglages d AMP3 n arrivent pas dans les etapes
+# d Update (l environnement de l application n y est pas pose), et pas toujours
+# au Start pour les champs ajoutes apres la creation de l instance. Chaque
+# archive peut donc venir d un fichier dans data/, depose par l onglet Fichiers :
+# server-archive.txt, bins.txt, saves.txt, mods.txt.
+repli_fichier() {
+    local valeur=$1 fichier=$2
+    if [[ -z "$valeur" || "$valeur" == *'{{'* ]]; then
+        [[ -s "$fichier" ]] && tr '\n' ';' < "$fichier"
+        return 0
     fi
-fi
-# Trace des reglages recus : un champ vide se voit tout de suite, sans avoir a
-# chercher dans le panneau.
-LONG_BINS=${GAME_BINS_ARCHIVE:-}
-LONG_SAVES=${SAVES_ARCHIVE:-}
-LONG_SRV=${SERVER_ARCHIVE:-}
-printf '[coop] reglages recus : modules=%s mods=%s bins=%s saves=%s serveur=%s caracteres\n' \
-    "${#EXTRA_MODULES}" "${#MODS_ARCHIVE}" "${#LONG_BINS}" "${#LONG_SAVES}" "${#LONG_SRV}" >&2
+    printf '%s' "$valeur"
+}
+MODS_ARCHIVE=$(repli_fichier "${MODS_ARCHIVE:-}" "$ROOT/data/mods.txt")
+SERVER_ARCHIVE=$(repli_fichier "${SERVER_ARCHIVE:-}" "$ROOT/data/server-archive.txt")
+GAME_BINS_ARCHIVE=$(repli_fichier "${GAME_BINS_ARCHIVE:-}" "$ROOT/data/bins.txt")
+SAVES_ARCHIVE=$(repli_fichier "${SAVES_ARCHIVE:-}" "$ROOT/data/saves.txt")
+
+# Trace des reglages recus, au demarrage seulement : dans une etape d Update
+# l environnement n est pas pose, tout y apparaitrait a zero.
+tracer_reglages() {
+    local bins=${GAME_BINS_ARCHIVE:-} saves=${SAVES_ARCHIVE:-} srv=${SERVER_ARCHIVE:-}
+    printf '[coop] reglages recus : modules=%s mods=%s bins=%s saves=%s serveur=%s caracteres\n' \
+        "${#EXTRA_MODULES}" "${#MODS_ARCHIVE}" "${#bins}" "${#saves}" "${#srv}" >&2
+}
 
 die() { printf '[coop] ERROR: %s\n' "$*" >&2; exit 1; }
 # Decodage des %XX d une URL, sans outil externe : printf %b interprete les
@@ -559,8 +568,8 @@ main() {
     case "${1:-}" in
         fetch) fetch ;;
         init) settings ;;
-        prepare) [[ $# -ge 2 ]] || die 'Usage: bannerlord-coop-server.sh prepare GAME_PORT [MODULE_ID]'; prepare "${2:-}" "${3:-}" ;;
-        start) start "${2:-}" ;;
+        prepare) [[ $# -ge 2 ]] || die 'Usage: bannerlord-coop-server.sh prepare GAME_PORT [MODULE_ID]'; tracer_reglages; prepare "${2:-}" "${3:-}" ;;
+        start) tracer_reglages; start "${2:-}" ;;
         *) die 'Usage: bannerlord-coop-server.sh fetch|init|prepare GAME_PORT MODULE_ID|start MODULE_ID' ;;
     esac
 }
