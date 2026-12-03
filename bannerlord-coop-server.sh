@@ -394,7 +394,7 @@ start() {
     # Liste complete : le reglage donne l ordre de chargement, les modules
     # vanilla y figurent. Les bibliotheques (Harmony, ButterLib, UIExtenderEx,
     # MCM) doivent donc etre saisies AVANT Native, comme dans le lanceur du jeu.
-    local liste=${EXTRA_MODULES:-Native,SandBoxCore,SandBox} chaine='' extra
+    local liste=${EXTRA_MODULES:-Native,SandBoxCore,Sandbox} chaine='' extra
     IFS=',' read -r -a extras <<< "$liste"
     for extra in "${extras[@]}"; do
         extra=$(printf '%s' "$extra" | tr -d '[:space:]')
@@ -403,7 +403,7 @@ start() {
             || die "Nom de module invalide dans le reglage Modules : $extra"
         chaine="${chaine:+$chaine*}$extra"
     done
-    [[ -n "$chaine" ]] || die 'Reglage Modules vide : indique au moins Native,SandBoxCore,SandBox'
+    [[ -n "$chaine" ]] || die 'Reglage Modules vide : indique au moins Native,SandBoxCore,Sandbox'
     chaine="$chaine*$module*DedicatedServer.Windows"
     log "modules charges : ${chaine//\*/ , }"
     env "WINEPREFIX=$WINEPREFIX" "BANNERLORD_USER_DIR=Z:$ROOT/data" "COOP_DATA_DIR=Z:$ROOT/data" \
