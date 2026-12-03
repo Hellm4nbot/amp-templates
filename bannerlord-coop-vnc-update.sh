@@ -144,7 +144,8 @@ print("[coodsz] extraction Python : %d fichiers" % len(os.listdir(dest)))
 PYZ
 fi
 
-EXE="$(find "$APP" -maxdepth 3 -name 'Coodsz TAOM Server Tool.exe' | head -1)"
+EXE="$(find "$APP" -maxdepth 3 -name 'Coodsz Coop Client Launcher.exe' | head -1)"
+[ -z "$EXE" ] && EXE="$(find "$APP" -maxdepth 3 -name 'Coodsz*.exe' | head -1)"
 if [ -z "$EXE" ]; then
     echo "[coodsz] extraction impossible : l'outil n'est pas dans $APP"
     find "$APP" -maxdepth 2 2>/dev/null | head -10
