@@ -123,12 +123,12 @@
     "DisplayName": "Modules",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",
-    "Description": "Modules chargés, dans l'ordre, séparés par des virgules. Chaîne validée avec le pont Improved Garrisons : Bannerlord.ButterLib,Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons,DedicatedServer.IGCoopCompat. Ne liste ni Bannerlord.Harmony (SubModule WinForms que le serveur ne sait pas charger), ni MCM, UIExtenderEx, MoreNationsRemastered (assemblies client), ni NavalDLC (War Sails s'active par mod-config.json).",
+    "Description": "Modules chargés, dans l'ordre, séparés par des virgules. Chaîne validée avec le pont Improved Garrisons : Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons,DedicatedServer.IGCoopCompat. Le client doit charger EXACTEMENT les mêmes, sans rien de plus : Coop refuse tout module client absent du serveur (« Server does not support module »). Ne liste donc ni Bannerlord.ButterLib (inutile ici, et sa version doit alors égaler celle du client), ni Bannerlord.Harmony, MCM, UIExtenderEx, MoreNationsRemastered : modules d'interface que le serveur ne sait pas charger. Ni NavalDLC (War Sails s'active par mod-config.json).",
     "FieldName": "ExtraModules",
     "InputType": "text",
     "ParamFieldName": "ExtraModules",
     "IncludeInCommandLine": false,
-    "DefaultValue": "Bannerlord.ButterLib,Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons,DedicatedServer.IGCoopCompat",
+    "DefaultValue": "Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons,DedicatedServer.IGCoopCompat",
     "Placeholder": "Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons",
     "EnumValues": {}
   }
