@@ -313,16 +313,19 @@ start() {
     # Chaine de modules : vanilla, puis les modules du reglage « Modules » dans
     # l ordre saisi, puis le mod Coop. Un nom invalide est refuse plutot que
     # transmis au moteur.
-    local chaine="Native*SandBoxCore*Sandbox" extra
-    if [[ -n "$EXTRA_MODULES" ]]; then
-        IFS=',' read -r -a extras <<< "$EXTRA_MODULES"
-        for extra in "${extras[@]}"; do
-            extra=$(printf '%s' "$extra" | tr -d '[:space:]')
-            [[ -n "$extra" ]] || continue
-            [[ "$extra" =~ ^[A-Za-z0-9_.-]+$ ]] || die "Nom de module invalide dans le reglage Modules : $extra"
-            chaine="$chaine*$extra"
-        done
-    fi
+    # Liste complete : le reglage donne l ordre de chargement, les modules
+    # vanilla y figurent. Les bibliotheques (Harmony, ButterLib, UIExtenderEx,
+    # MCM) doivent donc etre saisies AVANT Native, comme dans le lanceur du jeu.
+    local liste=${EXTRA_MODULES:-Native,SandBoxCore,SandBox} chaine='' extra
+    IFS=',' read -r -a extras <<< "$liste"
+    for extra in "${extras[@]}"; do
+        extra=$(printf '%s' "$extra" | tr -d '[:space:]')
+        [[ -n "$extra" ]] || continue
+        [[ "$extra" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ && "$extra" != *".."* ]] \
+            || die "Nom de module invalide dans le reglage Modules : $extra"
+        chaine="${chaine:+$chaine*}$extra"
+    done
+    [[ -n "$chaine" ]] || die 'Reglage Modules vide : indique au moins Native,SandBoxCore,SandBox'
     chaine="$chaine*$module*DedicatedServer.Windows"
     log "modules charges : ${chaine//\*/ , }"
     env "WINEPREFIX=$WINEPREFIX" "BANNERLORD_USER_DIR=Z:$ROOT/data" "COOP_DATA_DIR=Z:$ROOT/data" \

@@ -5,7 +5,7 @@
     "UpdateSource": "FetchURL",
     "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/bannerlord-coop-server.sh",
     "UpdateSourceTarget": "{{$FullRootDir}}",
-    "UpdateSourceArgs": "bannerlord-coop-server.sh?v=2",
+    "UpdateSourceArgs": "bannerlord-coop-server.sh?v=3",
     "OverwriteExistingFiles": true,
     "SkipOnFailure": false
   },

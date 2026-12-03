@@ -96,13 +96,13 @@
     "DisplayName": "Modules",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",
-    "Description": "Mods charges par le serveur, separes par des virgules, dans l ordre de chargement, inseres entre les modules vanilla et le mod Coop. Exemple : OpenSourceArmory,ImprovedGarrisons. Vide = serveur vanilla. Les bibliotheques (Harmony, ButterLib, UIExtenderEx, MCM) se placent en tete. Le client doit avoir exactement la meme liste et les memes versions, sinon la validation de modules refuse la connexion.",
+    "Description": "Liste complete des modules charges par le serveur, separes par des virgules, dans l ordre de chargement. Valeur par defaut : Native,SandBoxCore,SandBox. Les bibliotheques se mettent AVANT Native (exemple : Bannerlord.Harmony,Bannerlord.ButterLib,Bannerlord.UIExtenderEx,Bannerlord.MBOptionScreen,Native,SandBoxCore,SandBox), les mods de contenu apres. Le mod Coop et le module serveur sont ajoutes automatiquement en fin de liste. Les noms sont les Id des SubModule.xml, pas les noms d archives. Le client doit avoir exactement la meme liste et les memes versions.",
     "FieldName": "ExtraModules",
     "InputType": "text",
     "ParamFieldName": "ExtraModules",
     "IncludeInCommandLine": false,
-    "DefaultValue": "",
-    "Placeholder": "OpenSourceArmory,ImprovedGarrisons",
+    "DefaultValue": "Native,SandBoxCore,SandBox",
+    "Placeholder": "Bannerlord.Harmony,Bannerlord.ButterLib,Bannerlord.UIExtenderEx,Bannerlord.MBOptionScreen,Native,SandBoxCore,SandBox,OpenSourceArmory",
     "EnumValues": {}
   }
 ]
