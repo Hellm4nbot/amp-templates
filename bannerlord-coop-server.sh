@@ -349,6 +349,9 @@ prepare() {
     [[ -f "$game/.amp-coop-managed" && -f "$game/.amp-coop-ready" && -f "$game/engine/dotnet/dotnet.exe" ]] || die 'Complete Update to stage the server before Start'
     activer_binaryformatter
     prepare_config "$port"
+    # Le pont ne depend pas des archives de mods : meme sans mods.txt renseigne,
+    # DedicatedServer.IGCoopCompat doit recevoir 0Harmony et la pile MonoMod.
+    poser_pile_harmony
     data="$ROOT/data"
     name=$(jq -r '.saveName // "saveauto1"' "$data/server-config.json")
     mkdir -p -- "$data/Game Saves"
@@ -453,6 +456,13 @@ poser_pile_harmony() {
         [[ " ${retires:-} " == *" $ou "* ]] || log "pont IG : 0Harmony retire de $ou (une seule copie)"
         retires="${retires:-} $ou"
     done < <(find "$M" -name 0Harmony.dll 2>/dev/null)
+    local manque="" f2
+    for f2 in 0Harmony.dll MonoMod.Core.dll MonoMod.Utils.dll Mono.Cecil.dll; do
+        [[ -f "$cible/$f2" ]] || manque="$manque $f2"
+    done
+    if [[ -n "$manque" ]]; then
+        die "pont IG incomplet :$manque absent de DedicatedServer.IGCoopCompat/bin. Verifie que les archives Harmony sont posees et que libs/ du depot repond, puis relance l Update."
+    fi
     log "pont IG : pile Harmony prete (0Harmony + MonoMod net8)"
 }
 
@@ -628,7 +638,6 @@ poser_mods() {
         log "binaires serveur : $(basename -- "$(dirname -- "$b")")"
     done
     completer_assemblies
-    poser_pile_harmony
     installer_depot
     log 'mods en place : renseigne le reglage « Modules » pour qu ils soient charges'
 }
