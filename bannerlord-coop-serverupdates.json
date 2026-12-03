@@ -1,11 +1,11 @@
 [
   {
-    "UpdateStageName": "Download Linux preparation helper",
+    "UpdateStageName": "Download helper",
     "UpdateSourcePlatform": "Linux",
     "UpdateSource": "FetchURL",
     "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/bannerlord-coop-server.sh",
     "UpdateSourceTarget": "{{$FullRootDir}}",
-    "UpdateSourceArgs": "bannerlord-coop-server.sh?v=1",
+    "UpdateSourceArgs": "bannerlord-coop-server.sh?v=2",
     "OverwriteExistingFiles": true,
     "SkipOnFailure": false
   },
@@ -18,19 +18,11 @@
     "SkipOnFailure": false
   },
   {
-    "UpdateStageName": "Steam login through AMP",
-    "UpdateSourcePlatform": "Linux",
-    "UpdateSource": "SteamCMD",
-    "UpdateSourceData": "228980",
-    "ForceDownloadPlatform": "Windows",
-    "SkipOnFailure": false
-  },
-  {
-    "UpdateStageName": "Update and stage Linux server files",
+    "UpdateStageName": "Fetch and stage the Co-op dedicated server",
     "UpdateSourcePlatform": "Linux",
     "UpdateSource": "Executable",
     "UpdateSourceData": "/bin/bash",
-    "UpdateSourceArgs": "\"{{$FullRootDir}}bannerlord-coop-server.sh\" update",
+    "UpdateSourceArgs": "\"{{$FullRootDir}}bannerlord-coop-server.sh\" fetch",
     "SkipOnFailure": false
   }
 ]

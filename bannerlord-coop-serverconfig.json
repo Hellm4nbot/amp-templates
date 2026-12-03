@@ -1,5 +1,18 @@
 [
   {
+    "DisplayName": "Server archive",
+    "Category": "Co-op:stadia_controller",
+    "Subcategory": "Server:dns:1",
+    "Description": "Archive du serveur dedie Co-op, telechargee a chaque Update puis extraite dans server/. Format URL ou URL|sha256. La version est explicite : pour changer de version, remplace l URL et l empreinte par celles de la nouvelle release (la page GitHub des releases y renvoie, section « Windows dedicated server »). Si l archive a deja ete telechargee et que l empreinte correspond, rien n est retelecharge.",
+    "FieldName": "ServerArchive",
+    "InputType": "text",
+    "ParamFieldName": "ServerArchive",
+    "IncludeInCommandLine": false,
+    "DefaultValue": "https://pub-c80efa34191141fd803f8508e025f726.r2.dev/release/v0.1.8/BannerlordCoop-DedicatedServer-Win64-v0.1.8.7z|2a001ef0bf8ded39a7deb9f315fd7a8f7deccefb588f12feba0c1182eb5421ca",
+    "Placeholder": "https://pub-c80efa34191141fd803f8508e025f726.r2.dev/release/v0.1.8/BannerlordCoop-DedicatedServer-Win64-v0.1.8.7z|sha256",
+    "EnumValues": {}
+  },
+  {
     "DisplayName": "Server password",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",

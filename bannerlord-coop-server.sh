@@ -43,149 +43,49 @@ wine_prefix() {
 # after that update ends the run before AMP's login step, so AMP's first Update
 # never logs in. Install and self-update SteamCMD here first, so AMP's Steam
 # stage starts with a current SteamCMD and goes straight to the login.
-bootstrap_steamcmd() {
-    on_9p_share || return 0
-    [[ ! -f "$ROOT/steamcmd.sh" ]] || return 0
-    local archive
-    command -v curl >/dev/null || { log 'curl missing; skipping SteamCMD bootstrap'; return 0; }
-    log 'Installing SteamCMD before the Steam login'
-    archive=$(mktemp /tmp/amp-coop-steamcmd.XXXXXX)
-    if ! curl -fsSL --retry 3 -o "$archive" https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz ||
-        ! tar -xzf "$archive" -C "$ROOT"; then
-        rm -f -- "$archive"
-        log 'SteamCMD bootstrap failed; AMP will install SteamCMD itself'
-        return 0
-    fi
-    rm -f -- "$archive"
-    HOME="$ROOT/../.virtualhome" timeout 600 /bin/bash "$ROOT/steamcmd.sh" +quit </dev/null || true
-    log 'SteamCMD is ready'
-}
+# Telechargement du serveur dedie depuis l archive publiee avec la release Coop.
+# C est la source qui va vite : le paquet est servi par leur CDN, sa version est
+# explicite dans le reglage, et son empreinte est verifiee. L atelier Steam, que
+# le template amont utilisait, reste lent a se mettre a jour.
+RUN_SERVER_ARCHIVE=${SERVER_ARCHIVE:-}
 
-check_port() {
-    if [[ ! "$1" =~ ^[1-9][0-9]{0,4}$ ]] || (( 10#$1 > ${2:-65535} )); then
-        die 'Invalid allocated port'
-    fi
-}
-
-game_dir() {
-    local base suffix="steamapps/workshop/content/$APP/$ITEM/DedicatedServer"
-    for base in "${WORKSHOP_DIR:-$ROOT/workshop}" "$ROOT/workshop" "$ROOT/../.virtualhome/Steam" "$ROOT/steam/Steam" "$ROOT/steam" "$ROOT"; do
-        if [[ -f "$base/$suffix/engine/dotnet/dotnet.exe" ]]; then
-            (cd -- "$base/$suffix" && pwd -P)
-            return
+fetch() {
+    [[ -n "${RUN_SERVER_ARCHIVE:-}" ]] || die 'Reglage « Server archive » vide : renseigne l URL de l archive du serveur dedie'
+    local url=${RUN_SERVER_ARCHIVE%%|*} sha='' nom cache tmp src
+    [[ "$RUN_SERVER_ARCHIVE" == *'|'* ]] && sha=$(printf '%s' "${RUN_SERVER_ARCHIVE#*|}" | tr 'A-Z' 'a-z' | tr -d '[:space:]')
+    nom=$(basename -- "${url%%\?*}")
+    [[ -n "$nom" && "$nom" != '.' ]] || die 'Nom d archive illisible dans le reglage « Server archive »'
+    cache="$ROOT/.server-archive"
+    mkdir -p -- "$cache"
+    command -v 7z >/dev/null || die '7z absent du conteneur : verifie Meta.ExtraContainerPackages (p7zip-full)'
+    if [[ -s "$cache/$nom" ]] && { [[ -z "$sha" ]] || [[ "$(sha256sum "$cache/$nom" | cut -d' ' -f1)" == "$sha" ]]; }; then
+        log "archive du serveur deja telechargee : $nom"
+    else
+        log "telechargement du serveur : $nom"
+        curl -fL --retry 5 --retry-delay 5 -C - -o "$cache/$nom.part" "$url" \
+            || die "telechargement du serveur impossible : $url"
+        if [[ -n "$sha" ]] && [[ "$(sha256sum "$cache/$nom.part" | cut -d' ' -f1)" != "$sha" ]]; then
+            rm -f -- "$cache/$nom.part"
+            die "empreinte incorrecte pour $nom : le fichier a change de version, mets a jour le reglage"
         fi
+        mv -f -- "$cache/$nom.part" "$cache/$nom"
+    fi
+    tmp=$(mktemp -d "$cache/x.XXXXXX")
+    log 'extraction du serveur'
+    7z x -y -o"$tmp" "$cache/$nom" >/dev/null || { rm -rf -- "$tmp"; die "extraction de $nom impossible"; }
+    src="$tmp"
+    while [[ $(find "$src" -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]] \
+          && [[ -d "$(find "$src" -mindepth 1 -maxdepth 1 | head -1)" ]]; do
+        src=$(find "$src" -mindepth 1 -maxdepth 1 | head -1)
     done
-    die 'Workshop DedicatedServer missing; run AMP Update'
-}
-
-cached_accounts() {
-    # Tokenize quoted KeyValues, tracking the Accounts object instead of grepping
-    # nearby lines. Only account names leave awk; cache/token values never do.
-    awk '
-    function token(kind, val, lower) {
-      if (kind == "}") {
-        if (key != "" || depth < 1) { bad=1; return }
-        if (depth == accountdepth) accountdepth=0
-        depth--; return
-      }
-      if (kind == "{") {
-        if (key == "") { bad=1; return }
-        path[++depth]=key
-        if (tolower(key)=="accounts") accountdepth=depth
-        if (tolower(key)=="connectcache") hascache=1
-        key=""; return
-      }
-      if (key == "") { key=val; return }
-      lower=tolower(key)
-      if (lower=="connectcache" && val!="") hascache=1
-      if (accountdepth && depth==accountdepth+1 && lower=="steamid" && val!="") {
-        if (path[depth] ~ /^[A-Za-z0-9_]+$/) names[tolower(path[depth])]=1
-      }
-      key=""
-    }
-    {
-      line=$0; sub(/\r$/, "", line)
-      while (length(line)) {
-        if (match(line,/^[ \t]+/)) { line=substr(line,RLENGTH+1); continue }
-        if (line ~ /^\/\//) break
-        if (match(line,/^"([^"\\]|\\.)*"/)) {
-          value=substr(line,2,RLENGTH-2); line=substr(line,RLENGTH+1)
-          token("text",value); continue
-        }
-        if (line ~ /^[{}]/) { token(substr(line,1,1),""); line=substr(line,2); continue }
-        bad=1; break
-      }
-    }
-    END {
-      if (bad || depth || key!="" || !hascache) exit 1
-      for (name in names) print name
-    }' "$1"
-}
-
-steam_account() {
-    local cache="$ROOT/../.virtualhome/Steam/config/config.vdf" names account probe
-    [[ -f "$ROOT/steamcmd.sh" && -f "$cache" ]] || die 'Steam login missing; complete AMP Update login dialog'
-    names=$(cached_accounts "$cache") || die 'No readable reusable Steam cache; retry AMP Update with Steam Guard code'
-    [[ -n "$names" ]] || die 'No account in AMP Steam cache; retry AMP Update login'
-    if [[ "$names" != *$'\n'* ]]; then printf '%s\n' "$names"; return; fi
-    # Several old accounts can remain in Steam cache. Probe tokens without stdin,
-    # passwords or a new UI field; use the first account whose cached login works.
-    probe=$(mktemp "$ROOT/.steam-probe.XXXXXX")
-    while IFS= read -r account; do
-        if HOME="$ROOT/../.virtualhome" timeout 180 /bin/bash "$ROOT/steamcmd.sh" \
-            +@NoPromptForPassword 1 +login "$account" +quit </dev/null >"$probe" 2>&1 &&
-            grep -Eq 'Logging in.*[.][.][.].*OK' "$probe"; then
-            rm -f -- "$probe"
-            printf '%s\n' "$account"
-            return
-        fi
-    done <<< "$names"
-    rm -f -- "$probe"
-    die 'No cached account could log in; complete AMP Update login again'
-}
-
-update() {
-    local account output
-    account=$(steam_account)
-    # On Windows hosts the instance folder is a Docker Desktop 9p share, where
-    # SteamCMD can't preallocate Workshop files before its timeout. Download into
-    # container storage there; stage_server copies the files into server/ anyway.
-    WORKSHOP_DIR="$ROOT/workshop"
-    if on_9p_share; then
-        WORKSHOP_DIR=/tmp/amp-coop-workshop
-        mkdir -p -- "$WORKSHOP_DIR"
-    fi
-    output=$(mktemp "$ROOT/.workshop-update.XXXXXX")
-    # SteamCMD gives up on a Workshop item after a fixed time. Partial downloads
-    # are kept, so retrying a timed-out download resumes it.
-    local attempt
-    for attempt in 1 2 3; do
-        if HOME="$ROOT/../.virtualhome" timeout 7200 /bin/bash "$ROOT/steamcmd.sh" \
-            +@NoPromptForPassword 1 +@sSteamCmdForcePlatformType windows \
-            +force_install_dir "$WORKSHOP_DIR" +login "$account" \
-            +workshop_download_item "$APP" "$ITEM" validate +quit </dev/null 2>&1 | tee "$output"; then
-            break
-        fi
-        if (( attempt < 3 )) && grep -q "Timeout downloading item $ITEM" "$output"; then
-            log "Workshop download timed out; resuming (attempt $((attempt + 1)) of 3)"
-            continue
-        fi
-        rm -f -- "$output"
-        die 'Workshop update failed; retry AMP Update login if the cached session expired'
-    done
-    if ! grep -Eq "Success[.] Downloaded item $ITEM([[:space:]]|$)" "$output"; then
-        rm -f -- "$output"
-        die 'SteamCMD did not confirm the Workshop download; existing files were left in place'
-    fi
-    rm -f -- "$output"
-    stage_server
-    if [[ "$WORKSHOP_DIR" == /tmp/amp-coop-workshop ]]; then rm -rf -- "$WORKSHOP_DIR"; fi
-    log 'Workshop update finished'
+    [[ -f "$src/engine/dotnet/dotnet.exe" ]] || { rm -rf -- "$tmp"; die 'archive inattendue : engine/dotnet/dotnet.exe absent'; }
+    stage_server "$src"
+    rm -rf -- "$tmp"
+    log "serveur en place : $nom"
 }
 
 stage_server() {
-    local game target="$ROOT/server"
-    game=$(game_dir)
+    local game=$1 target="$ROOT/server"
     # This is a disposable copy of application files, never the persistent data
     # directory. Refuse symlinks/unmanaged destinations before deleting anything.
     [[ ! -L "$target" ]] || die 'Refusing a symlink as staged server directory'
@@ -435,11 +335,11 @@ start() {
 main() {
     command -v jq >/dev/null || die 'jq is required; refresh the AMP container packages'
     case "${1:-}" in
-        update) update ;;
-        init) settings; bootstrap_steamcmd ;;
-        prepare) [[ $# == 3 ]] || die 'Usage: mount-and-blade2-coop.sh prepare GAME_PORT MODULE_ID'; prepare "$2" "$3" ;;
-        start) [[ $# == 2 ]] || die 'Usage: mount-and-blade2-coop.sh start MODULE_ID'; start "$2" ;;
-        *) die 'Usage: mount-and-blade2-coop.sh init|update|prepare GAME_PORT MODULE_ID|start MODULE_ID' ;;
+        fetch) fetch ;;
+        init) settings ;;
+        prepare) [[ $# == 3 ]] || die 'Usage: bannerlord-coop-server.sh prepare GAME_PORT MODULE_ID'; prepare "$2" "$3" ;;
+        start) [[ $# == 2 ]] || die 'Usage: bannerlord-coop-server.sh start MODULE_ID'; start "$2" ;;
+        *) die 'Usage: bannerlord-coop-server.sh fetch|init|prepare GAME_PORT MODULE_ID|start MODULE_ID' ;;
     esac
 }
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then main "$@"; fi
