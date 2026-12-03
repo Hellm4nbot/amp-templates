@@ -384,6 +384,57 @@ prepare() {
 # paquet serveur ne fournit pas : le module echoue au chargement des types. Le
 # module Coop, lui, les embarque — meme build, on les recopie dans les modules
 # qui les demandent mais ne les ont pas.
+# Le pont Improved Garrisons <-> Coop (DedicatedServer.IGCoopCompat) exige
+# 0Harmony et la pile MonoMod. Trois contraintes mesurees :
+#  - 0Harmony doit etre dans SON dossier, et nulle part ailleurs : l hote Coop
+#    charge les modules par nom simple et refuse deux assemblies de meme nom ;
+#  - MonoMod/Mono.Cecil doivent etre les builds net8.0, ceux livres avec Harmony
+#    sont net472 et meurent sur ILGenerator.MarkSequencePoint ;
+#  - trouves sur nuget.org, donc reproductibles sans compte.
+poser_pile_harmony() {
+    local chaine="*${EXTRA_MODULES:-}*"
+    [[ "$chaine" == *DedicatedServer.IGCoopCompat* ]] || return 0
+    local M="$ROOT/server/engine/Modules"
+    local cible="$M/DedicatedServer.IGCoopCompat/bin/Win64_Shipping_Server"
+    [[ -d "$cible" ]] || return 0
+    local src
+    for src in "$M/Bannerlord.Harmony/bin/Win64_Shipping_Server/0Harmony.dll" \
+               "$ROOT/mods/Bannerlord.Harmony/bin/Win64_Shipping_Server/0Harmony.dll"; do
+        if [[ -f "$src" ]]; then
+            cp -f -- "$src" "$cible/0Harmony.dll"
+            log "pont IG : 0Harmony pose depuis $(basename -- "$(dirname -- "$(dirname -- "$src")")")"
+            break
+        fi
+    done
+    # MonoMod/Mono.Cecil en net8.0 : ceux livres avec Harmony sont net472 et
+    # meurent sur ILGenerator.MarkSequencePoint. Servis par le depot du modele,
+    # donc sans compte ni limite d API.
+    local base="https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/libs"
+    local cache="$ROOT/.nuget-cache" nom f
+    mkdir -p -- "$cache"
+    for nom in MonoMod.Core.dll MonoMod.Iced.dll MonoMod.Utils.dll MonoMod.ILHelpers.dll \
+               MonoMod.Backports.dll Mono.Cecil.dll Mono.Cecil.Rocks.dll \
+               Mono.Cecil.Mdb.dll Mono.Cecil.Pdb.dll; do
+        f="$cache/$nom"
+        if [[ ! -s "$f" ]]; then
+            curl -fsSL --retry 3 -o "$f.part" "$base/$nom" \
+                || { rm -f -- "$f.part"; log "pont IG : $nom indisponible"; continue; }
+            mv -f -- "$f.part" "$f"
+        fi
+        cp -f -- "$f" "$cible/$nom"
+    done
+    # unicite : l hote Coop refuse deux assemblies de meme nom
+    local autre retires=""
+    while IFS= read -r autre; do
+        [[ "$autre" == "$cible/0Harmony.dll" ]] && continue
+        rm -f -- "$autre"
+        local ou; ou=$(echo "$autre" | sed "s#$M/##; s#/bin/.*##")
+        [[ " ${retires:-} " == *" $ou "* ]] || log "pont IG : 0Harmony retire de $ou (une seule copie)"
+        retires="${retires:-} $ou"
+    done < <(find "$M" -name 0Harmony.dll 2>/dev/null)
+    log "pont IG : pile Harmony prete (0Harmony + MonoMod net8)"
+}
+
 completer_assemblies() {
     local ref="$ROOT/server/engine/Modules/Coop/bin/Win64_Shipping_Server"
     local depot="$ROOT/mods" cibles="$ROOT/server/engine/Modules"
@@ -550,6 +601,7 @@ poser_mods() {
         log "binaires serveur : $(basename -- "$(dirname -- "$b")")"
     done
     completer_assemblies
+    poser_pile_harmony
     installer_depot
     log 'mods en place : renseigne le reglage « Modules » pour qu ils soient charges'
 }
