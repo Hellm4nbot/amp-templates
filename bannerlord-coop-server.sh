@@ -47,7 +47,15 @@ wine_prefix() {
 # C est la source qui va vite : le paquet est servi par leur CDN, sa version est
 # explicite dans le reglage, et son empreinte est verifiee. L atelier Steam, que
 # le template amont utilisait, reste lent a se mettre a jour.
+# Archive par defaut : celle de la release 0.1.8. Le reglage « Server archive »
+# la remplace ; s il est vide — instance creee avant l ajout du reglage, champ
+# jamais enregistre, variable non substituee — on retombe sur cette valeur plutot
+# que d echouer, sinon un Update neuf ne peut jamais aboutir.
+ARCHIVE_DEFAUT='https://pub-c80efa34191141fd803f8508e025f726.r2.dev/release/v0.1.8/BannerlordCoop-DedicatedServer-Win64-v0.1.8.7z|2a001ef0bf8ded39a7deb9f315fd7a8f7deccefb588f12feba0c1182eb5421ca'
 RUN_SERVER_ARCHIVE=${SERVER_ARCHIVE:-}
+case "$RUN_SERVER_ARCHIVE" in
+    ''|*'{{'*) RUN_SERVER_ARCHIVE="$ARCHIVE_DEFAUT" ;;
+esac
 
 fetch() {
     [[ -n "${RUN_SERVER_ARCHIVE:-}" ]] || die 'Reglage « Server archive » vide : renseigne l URL de l archive du serveur dedie'
