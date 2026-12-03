@@ -110,24 +110,25 @@
     "DisplayName": "Mods archive",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",
-    "Description": "Une ou plusieurs archives de mods, deposees dans engine/Modules a chaque preparation — le dossier du serveur etant reconstruit a chaque Update. Entrees separees par des points-virgules, chaque entree URL ou URL|sha256. Le nom du dossier pose est celui que l archive contient : c est lui qu il faut saisir dans le reglage « Modules ».",
+    "Description": "Archives des mods, séparées par des points-virgules ; chaque entrée est une URL ou un fichier déposé dans data/, et |sha256 après l'URL l'épingle. Ce champ est la source : le script le recopie dans data/mods.txt à chaque préparation, parce qu'AMP ne transmet aucun réglage pendant l'Update — le fichier lui sert de cache. Exemple socle + contenu : https://exemple/Socle-Coop-0.1.8.zip;https://exemple/Contenu-Coop-0.1.8.zip",
     "FieldName": "ModsArchive",
     "InputType": "text",
     "ParamFieldName": "ModsArchive",
     "IncludeInCommandLine": false,
     "DefaultValue": "",
-    "EnumValues": {}
+    "EnumValues": {},
+    "Placeholder": "https://exemple/Socle-Coop-0.1.8.zip;https://exemple/Contenu-Coop-0.1.8.zip"
   },
   {
     "DisplayName": "Modules",
     "Category": "Co-op:stadia_controller",
     "Subcategory": "Server:dns:1",
-    "Description": "Liste complete des modules charges par le serveur, separes par des virgules, dans l ordre de chargement. Valeur par defaut : Native,SandBoxCore,Sandbox. Attention a l orthographe des Id : le module Sandbox s ecrit sans majuscule au b, son dossier s appelant SandBox. Les mods de contenu se mettent apres les modules du jeu ; le mod Coop et le module serveur sont ajoutes automatiquement en fin de liste. Les noms sont les Id des SubModule.xml, pas les noms d archives. Le client doit avoir exactement la meme liste et les memes versions. Chaine de contenu verifiee sur le serveur dedie : Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons. Incompatibles, constates en service : Bannerlord.Harmony (SubModule compile .NET Framework), Bannerlord.ButterLib (exige BLSE, sortie code 5), Bannerlord.MBOptionScreen et Bannerlord.UIExtenderEx (interface), MoreNationsRemastered (patche des types client), MoreNationsRemasteredFix (interface), DedicatedServer.IGCoopCompat (ne charge qu avec Harmony), DualWield (depend de TAOM).",
+    "Description": "Modules chargés, dans l'ordre, séparés par des virgules. Chaîne validée avec le pont Improved Garrisons : Bannerlord.ButterLib,Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons,DedicatedServer.IGCoopCompat. Ne liste ni Bannerlord.Harmony (SubModule WinForms que le serveur ne sait pas charger), ni MCM, UIExtenderEx, MoreNationsRemastered (assemblies client), ni NavalDLC (War Sails s'active par mod-config.json).",
     "FieldName": "ExtraModules",
     "InputType": "text",
     "ParamFieldName": "ExtraModules",
     "IncludeInCommandLine": false,
-    "DefaultValue": "Native,SandBoxCore,Sandbox",
+    "DefaultValue": "Bannerlord.ButterLib,Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons,DedicatedServer.IGCoopCompat",
     "Placeholder": "Native,SandBoxCore,Sandbox,StoryMode,OpenSourceArmory,ImprovedGarrisons",
     "EnumValues": {}
   }

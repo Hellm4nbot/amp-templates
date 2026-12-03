@@ -51,6 +51,23 @@ tracer_reglages() {
         "${#EXTRA_MODULES}" "${#MODS_ARCHIVE}" "${#bins}" "${#saves}" "${#srv}" >&2
 }
 
+# Le panneau est la source des reglages ; les fichiers de data/ n en sont que
+# le cache. AMP ne transmet rien pendant l Update, donc on recopie ici ce qu on
+# vient de recevoir : la prochaine Update lira ces fichiers au lieu de repartir
+# de zero. Un champ vide ne touche a rien, il ne peut donc pas effacer un cache.
+memoriser_reglages() {
+    local paire cle valeur fichier
+    for paire in "mods:$MODS_ARCHIVE" "bins:$GAME_BINS_ARCHIVE" \
+                 "saves:$SAVES_ARCHIVE" "server-archive:$SERVER_ARCHIVE"; do
+        cle=${paire%%:*}
+        valeur=${paire#*:}
+        fichier="$ROOT/data/$cle.txt"
+        [[ -n "$valeur" ]] || continue
+        printf '%s' "$valeur" | tr ';' '\n' | sed '/^$/d' > "$fichier.tmp" \
+            && mv -f -- "$fichier.tmp" "$fichier"
+    done
+}
+
 die() { printf '[coop] ERROR: %s\n' "$*" >&2; exit 1; }
 # Decodage des %XX d une URL, sans outil externe : printf %b interprete les
 # sequences \xNN.
@@ -767,8 +784,8 @@ main() {
     case "${1:-}" in
         fetch) fetch ;;
         init) settings ;;
-        prepare) [[ $# -ge 2 ]] || die 'Usage: bannerlord-coop-server.sh prepare GAME_PORT [MODULE_ID]'; tracer_reglages; prepare "${2:-}" "${3:-}" ;;
-        start) tracer_reglages; start "${2:-}" ;;
+        prepare) [[ $# -ge 2 ]] || die 'Usage: bannerlord-coop-server.sh prepare GAME_PORT [MODULE_ID]'; tracer_reglages; memoriser_reglages; prepare "${2:-}" "${3:-}" ;;
+        start) tracer_reglages; memoriser_reglages; start "${2:-}" ;;
         *) die 'Usage: bannerlord-coop-server.sh fetch|init|prepare GAME_PORT MODULE_ID|start MODULE_ID' ;;
     esac
 }
