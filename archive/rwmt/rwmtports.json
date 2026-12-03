@@ -1,9 +1,0 @@
-[
-  {
-    "Protocol": "UDP",
-    "Port": 30502,
-    "Ref": "GamePort",
-    "Name": "RWMT Port",
-    "Description": "Port opened by the server; LiteNetLib is UDP-only. The effective value comes from the settings.toml uploaded by the first client."
-  }
-]
