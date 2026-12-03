@@ -12,7 +12,7 @@
   "UpdateSourcePlatform": "Linux",
   "UpdateSource": "Executable",
   "UpdateSourceData": "/bin/bash",
-  "UpdateSourceArgs": "-c \"mkdir -p \\\"{{$FullRootDir}}\\\" || exit 1; cd \\\"{{$FullRootDir}}\\\" || exit 1; for f in bannerlord-coop-vnc-update.sh bannerlord-coop-vnc-start.sh; do curl -fsSL \\\"https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/$f\\\" -o \\\"$f\\\" || { echo \\\"telechargement de $f impossible\\\"; exit 1; }; chmod +x \\\"$f\\\"; done; COODSZ_TOOL_TAG='{{ToolTag}}' COODSZ_TOOL_SHA256='{{ToolSha256}}' bash ./bannerlord-coop-vnc-update.sh .\"",
+  "UpdateSourceArgs": "-c \"mkdir -p \\\"{{$FullRootDir}}\\\" || exit 1; cd \\\"{{$FullRootDir}}\\\" || exit 1; for f in bannerlord-coop-vnc-update.sh bannerlord-coop-vnc-start.sh; do curl -fsSL \\\"https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/$f?v=4\\\" -o \\\"$f\\\" || { echo \\\"telechargement de $f impossible\\\"; exit 1; }; chmod +x \\\"$f\\\"; done; COODSZ_TOOL_TAG='{{ToolTag}}' COODSZ_TOOL_SHA256='{{ToolSha256}}' bash ./bannerlord-coop-vnc-update.sh .\"",
   "SkipOnFailure": false
  },
  {

@@ -1,7 +1,7 @@
 Meta.DisplayName=Bannerlord Coop - outil Coodsz (interface graphique)
 Meta.Description=Outil Coodsz Coop and Friends dans son interface WPF d'origine, execute sous Wine et servi dans le navigateur par noVNC. Il installe et administre un serveur Bannerlord Coop classique (carte vanilla) ou More Nations Remastered, et detecte le jeu et le serveur dedie qui sont a cote de lui. AMP pilote le conteneur : demarrage, arret, ports, limites et mises a jour ; l'outil se pilote dans sa fenetre, depuis l'onglet du port noVNC, derriere un mot de passe VNC. Image : ghcr.io/hellm4nbot/coodsz-amp:amp3 (construite sur cubecoders/amp3base:debian), la meme que les templates TAOM. AMP fige le port hote a la creation de l'instance : l'interface ecoute 8652 par defaut, et s'il est deja pris il faut changer le port HOTE dans l'onglet Ports. Les echanges de fichiers passent par data/partage : le dossier Documents du profil Wine y est relie, donc ce que l'outil exporte se recupere dans l'onglet Fichiers, et ce qu'on y depose apparait dans ses boites de dialogue.
 Meta.EndpointURIFormat=
-Meta.ConfigVersion=3
+Meta.ConfigVersion=4
 Meta.MinAMPVersion=3.0.0.0
 Meta.AppConfigId=768db677-13d7-480c-8841-3c7bcaaa56ba
 Meta.SpecificDockerImage=ghcr.io/hellm4nbot/coodsz-amp:amp3
