@@ -3,7 +3,7 @@
     "UpdateStageName": "Download helper",
     "UpdateSourcePlatform": "Linux",
     "UpdateSource": "FetchURL",
-    "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/scripts/v32/bannerlord-coop-server.sh",
+    "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/scripts/v33/bannerlord-coop-server.sh",
     "UpdateSourceTarget": "{{$FullRootDir}}",
     "UpdateSourceArgs": "bannerlord-coop-server.sh",
     "OverwriteExistingFiles": true,

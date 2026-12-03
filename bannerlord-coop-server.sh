@@ -124,8 +124,9 @@ esac
 
 fetch() {
     [[ -n "${RUN_SERVER_ARCHIVE:-}" ]] || die 'Reglage « Server archive » vide : renseigne l URL de l archive du serveur dedie'
-    local url=${RUN_SERVER_ARCHIVE%%|*}
-    url=$(printf '%s' "$url" | sed 's/^[[:space:];]*//; s/[[:space:];]*$//') sha='' nom cache tmp src
+    local url sha='' nom cache tmp src
+    url=${RUN_SERVER_ARCHIVE%%|*}
+    url=$(printf '%s' "$url" | sed 's/^[[:space:];]*//; s/[[:space:];]*$//')
     [[ "$RUN_SERVER_ARCHIVE" == *'|'* ]] && sha=$(printf '%s' "${RUN_SERVER_ARCHIVE#*|}" | tr 'A-Z' 'a-z' | tr -d '[:space:]')
     nom=$(basename -- "${url%%\?*}")
     [[ -n "$nom" && "$nom" != '.' ]] || die 'Nom d archive illisible dans le reglage « Server archive »'
