@@ -1,12 +1,10 @@
 #!/bin/bash
-# AMP Co-op runtime. Credentials belong to AMP's native SteamCMD dialog.
+# AMP Co-op runtime. Le serveur dedie est installe depuis l archive publiee avec
+# la release Coop ; aucun compte Steam n est necessaire.
 set +x
 set -euo pipefail
 umask 077
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-APP=261550
-ITEM=3770450698
-
 # Greffon : archives de mods a poser et liste des modules a charger.
 MODS_ARCHIVE=${MODS_ARCHIVE:-}
 EXTRA_MODULES=${EXTRA_MODULES:-}
@@ -33,7 +31,7 @@ settings() {
       ((.autosaveMinutes // 5) | type == "number" and floor == . and . >= 1 and . <= 1440) and
       ((has("steam") | not) or (.steam | type == "boolean")) and
       ((has("password") | not) or (.password | type == "string"))' \
-      "$ROOT/data/server-config.json" >/dev/null || die 'Invalid data/server-config.json; check save name, autosave, Steam flag and password type'
+      "$ROOT/data/server-config.json" >/dev/null || die 'Invalid data/server-config.json; check save name, autosave, steam flag and password type'
 }
 
 on_9p_share() {
@@ -47,10 +45,6 @@ wine_prefix() {
     if on_9p_share; then echo /tmp/amp-coop-wine; else printf '%s\n' "$ROOT/.wine"; fi
 }
 
-# A fresh SteamCMD updates itself on its first run. On a 9p share its relaunch
-# after that update ends the run before AMP's login step, so AMP's first Update
-# never logs in. Install and self-update SteamCMD here first, so AMP's Steam
-# stage starts with a current SteamCMD and goes straight to the login.
 # Telechargement du serveur dedie depuis l archive publiee avec la release Coop.
 # C est la source qui va vite : le paquet est servi par leur CDN, sa version est
 # explicite dans le reglage, et son empreinte est verifiee. L atelier Steam, que
@@ -115,6 +109,12 @@ stage_server() {
     cp -a -- "$game/." "$target/"
     [[ -f "$target/engine/dotnet/dotnet.exe" ]] || die 'Staged .NET engine is missing'
     touch "$target/.amp-coop-ready"
+}
+
+check_port() {
+    local port=$1
+    [[ "$port" =~ ^[0-9]+$ ]] || die "Port invalide : $port"
+    (( 10#$port >= 1 && 10#$port <= 65535 )) || die "Port hors bornes : $port"
 }
 
 prepare_config() {
