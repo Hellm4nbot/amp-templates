@@ -9,6 +9,20 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 MODS_ARCHIVE=${MODS_ARCHIVE:-}
 EXTRA_MODULES=${EXTRA_MODULES:-}
 
+# Repli par fichier : les reglages « archive » d AMP3 n arrivent pas toujours
+# jusqu au conteneur. Si le reglage est vide, on lit data/mods.txt (une entree
+# par ligne, ou separees par des points-virgules), deposable par l onglet
+# Fichiers sans dependre du panneau de configuration.
+if [[ -z "${MODS_ARCHIVE:-}" || "${MODS_ARCHIVE:-}" == *'{{'* ]]; then
+    if [[ -s "$ROOT/data/mods.txt" ]]; then
+        MODS_ARCHIVE=$(tr '\n' ';' < "$ROOT/data/mods.txt")
+    fi
+fi
+# Trace des reglages recus : un champ vide se voit tout de suite, sans avoir a
+# chercher dans le panneau.
+printf '[coop] reglages recus : modules=%s mods=%s bins=%s saves=%s serveur=%s caracteres\n' \
+    "${#EXTRA_MODULES}" "${#MODS_ARCHIVE}" "${#GAME_BINS_ARCHIVE:-}" "${#SAVES_ARCHIVE:-}" "${#SERVER_ARCHIVE:-}" >&2
+
 die() { printf '[coop] ERROR: %s\n' "$*" >&2; exit 1; }
 # Decodage des %XX d une URL, sans outil externe : printf %b interprete les
 # sequences \xNN.
