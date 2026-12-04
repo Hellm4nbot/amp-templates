@@ -92,8 +92,17 @@ fi
 # points-virgules. On extrait proprement : l'archive Nexus contient tantot le
 # dossier du module a la racine, tantot un dossier intermediaire, donc on cherche
 # le SubModule.xml plutot que de deviner.
-poser_un_mod() {
-    a="$1"
+CACHE_MODS="$ROOT/mods-cache"
+
+poser_un_mod() {   # $1 archive, $2 fichier temoin, $3 empreinte effective
+    a="$1"; stamp="$2"; sha="$3"
+    if [ -f "$stamp" ]; then
+        IFS='|' read -r sha_connu nom_connu < "$stamp" || true
+        if [ "$sha_connu" = "$sha" ] && [ -n "${nom_connu:-}" ] && [ -d "$DATA/Modules/$nom_connu" ]; then
+            log "  deja installe : $nom_connu"
+            return 0
+        fi
+    fi
     work="/tmp/mods/x-$$"; rm -rf "$work"; mkdir -p "$work"
     case "$a" in
         *.7z)  7z x -y -o"$work" "$a" >/dev/null 2>&1 ;;
@@ -108,21 +117,24 @@ poser_un_mod() {
     nom_mod="$(basename "$m")"
     mkdir -p "$DATA/Modules"
     rm -rf "$DATA/Modules/$nom_mod"
-    mv "$m" "$DATA/Modules/$nom_mod" && log "  module pose : $nom_mod"
+    if mv "$m" "$DATA/Modules/$nom_mod"; then
+        log "  module pose : $nom_mod"
+        printf '%s|%s\n' "$sha" "$nom_mod" > "$stamp" 2>/dev/null
+    fi
     rm -rf "$work"
 }
 
 poser_mods() {
     [ -n "${MODDERLORDS_MODS_ARCHIVE:-}" ] || return 0
-    mkdir -p /tmp/mods "$DATA/Modules"
+    mkdir -p "$CACHE_MODS" "$DATA/Modules"
     printf '%s\n' "$MODDERLORDS_MODS_ARCHIVE" | tr ';' '\n' | while IFS= read -r entree; do
         entree="$(printf '%s' "$entree" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
         [ -n "$entree" ] || continue
         case "$entree" in *exemple*|*example.com*|*example.org*) continue ;; esac
         url="${entree%%|*}"; sha=""
-        case "$entree" in *"|"*) sha="${entree##*|}"; sha="$(printf '%s' "$sha" | tr -d '[:space:]')" ;; esac
+        case "$entree" in *"|"*) sha="$(printf '%s' "${entree##*|}" | tr -d '[:space:]')" ;; esac
         nom="$(basename "${url%%\?*}")"
-        local_file="/tmp/mods/$nom"
+        local_file="$CACHE_MODS/$nom"
         if [ ! -s "$local_file" ]; then
             log "telechargement : $nom"
             curl -fL --retry 3 --retry-delay 5 -o "$local_file.part" "$url" >/dev/null 2>&1 \
@@ -138,16 +150,16 @@ poser_mods() {
                 rm -f "$local_file"
                 continue
             fi
+        else
+            sha="$(sha256sum "$local_file" | cut -d' ' -f1)"
         fi
-        poser_un_mod "$local_file"
+        poser_un_mod "$local_file" "$local_file.stamp" "$sha"
     done
 }
 
-# ModderLords relie chaque module de compatibilite dans engine/Modules du serveur
-# dedie par un point de jonction Windows : Wine refuse de le creer (« Failed to
-# open … », mesure du 04/12) et le serveur demarre alors sans les correctifs. On
-# pose donc une vraie copie, refaite a chaque demarrage si le dossier a ete
-# regenere par un telechargement de Coop.
+# Le cache des archives vit avec l'instance (mods-cache), pas dans /tmp : sinon
+# chaque demarrage retelechargerait plusieurs gigaoctets.
+
 poser_compat() {
     srv="$(find "$WINEPREFIX/drive_c/users" -maxdepth 2 -type d -name "BannerlordCoop Dedicated Server*" 2>/dev/null | head -1)"
     [ -n "$srv" ] || return 0
