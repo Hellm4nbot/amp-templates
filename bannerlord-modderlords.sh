@@ -160,6 +160,30 @@ poser_mods() {
 # Le cache des archives vit avec l'instance (mods-cache), pas dans /tmp : sinon
 # chaque demarrage retelechargerait plusieurs gigaoctets.
 
+# ModderLords fabrique, pour chaque mod du profil, un « overlay » serveur :
+# AppData\Local\ModderLords\overlay\<profil>\<mod>\bin\Win64_Shipping_Server,
+# relie par une jonction Windows au bin client du mod. Wine refuse ces jonctions
+# (« Could not create junction … Failed to open », mesure du 04/12) et le
+# lancement echoue. On pose donc le lien en Unix : le serveur voit le meme
+# contenu, sans dependre de l'API de reparation.
+poser_overlays() {
+    ov="$WINEPREFIX/drive_c/users/amp/AppData/Local/ModderLords/overlay"
+    [ -d "$ov" ] || return 0
+    for profil in "$ov"/*/; do
+        [ -d "$profil" ] || continue
+        for mod in "$profil"*/; do
+            [ -d "$mod" ] || continue
+            nom="$(basename "$mod")"
+            src="$DATA/Modules/$nom/bin/Win64_Shipping_Client"
+            dst="$mod/bin/Win64_Shipping_Server"
+            [ -d "$src" ] || continue
+            [ -e "$dst" ] && continue
+            mkdir -p "$mod/bin" 2>/dev/null
+            ln -sfn "$src" "$dst" 2>/dev/null && log "overlay : $nom (lien serveur pose)"
+        done
+    done
+}
+
 poser_compat() {
     srv="$(find "$WINEPREFIX/drive_c/users" -maxdepth 2 -type d -name "BannerlordCoop Dedicated Server*" 2>/dev/null | head -1)"
     [ -n "$srv" ] || return 0
@@ -174,6 +198,8 @@ poser_compat() {
 
 poser_mods
 poser_compat
+poser_overlays
+
 
 # --- 4. Bureau X, avec le mot de passe du panneau ---------------------------
 # L'entree de l'image (/coodsz-desktop.sh) demarre son propre Xvnc AVANT que
@@ -259,6 +285,7 @@ log "=============================================================="
 
 # --- 7. L'outil ------------------------------------------------------------
 poser_compat
+poser_overlays
 cd "$OUTIL" || die "dossier de l'outil introuvable"
 if pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
     log "outil deja en cours d'execution"
