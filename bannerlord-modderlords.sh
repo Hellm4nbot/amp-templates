@@ -160,27 +160,57 @@ poser_mods() {
 # Le cache des archives vit avec l'instance (mods-cache), pas dans /tmp : sinon
 # chaque demarrage retelechargerait plusieurs gigaoctets.
 
-# ModderLords fabrique, pour chaque mod du profil, un « overlay » serveur :
-# AppData\Local\ModderLords\overlay\<profil>\<mod>\bin\Win64_Shipping_Server,
-# relie par une jonction Windows au bin client du mod. Wine refuse ces jonctions
-# (« Could not create junction … Failed to open », mesure du 04/12) et le
-# lancement echoue. On pose donc le lien en Unix : le serveur voit le meme
-# contenu, sans dependre de l'API de reparation.
+# ModderLords relie a coup de jonctions Windows, que Wine ne sait pas creer
+# (« Could not create junction … Failed to open », mesure du 04/12 ; la commande
+# mklink /J echoue de la meme facon). Il en demande trois sortes :
+#   overlay\<profil>\<mod>\bin\Win64_Shipping_Server -> bin client du mod
+#   overlay\<profil>\<mod>\<sous-dossier>             -> sous-dossier du mod
+#   <serveur>\engine\Modules\<mod>                    -> dossier du mod
+# On les pose en liens Unix : le serveur lit exactement la meme chose, sans
+# dependre de l'API de reparation de Wine. Les modules vanilla sont exclus.
+MODULES_VANILLE=" Native SandBoxCore SandBox StoryMode CustomBattle Multiplayer BirthAndDeath ModderLords.Compat "
+
+est_vanille() {
+    case "$MODULES_VANILLE" in *" $1 "*) return 0 ;; esac
+    return 1
+}
+
 poser_overlays() {
     ov="$WINEPREFIX/drive_c/users/amp/AppData/Local/ModderLords/overlay"
     [ -d "$ov" ] || return 0
     for profil in "$ov"/*/; do
         [ -d "$profil" ] || continue
-        for mod in "$profil"*/; do
-            [ -d "$mod" ] || continue
+        for mod in "$DATA/Modules"/*/; do
             nom="$(basename "$mod")"
-            src="$DATA/Modules/$nom/bin/Win64_Shipping_Client"
-            dst="$mod/bin/Win64_Shipping_Server"
-            [ -d "$src" ] || continue
-            [ -e "$dst" ] && continue
-            mkdir -p "$mod/bin" 2>/dev/null
-            ln -sfn "$src" "$dst" 2>/dev/null && log "overlay : $nom (lien serveur pose)"
+            est_vanille "$nom" && continue
+            ovm="$profil$nom"
+            [ -d "$ovm" ] || continue
+            for sous in "$mod"*/; do
+                [ -d "$sous" ] || continue
+                s="$(basename "$sous")"
+                if [ "$s" = "bin" ]; then
+                    mkdir -p "$ovm/bin" 2>/dev/null
+                    if [ ! -e "$ovm/bin/Win64_Shipping_Server" ] && [ -d "$mod/bin/Win64_Shipping_Client" ]; then
+                        ln -s "$mod/bin/Win64_Shipping_Client" "$ovm/bin/Win64_Shipping_Server" 2>/dev/null \
+                            && log "overlay : $nom/bin/Win64_Shipping_Server"
+                    fi
+                elif [ ! -e "$ovm/$s" ]; then
+                    ln -s "${sous%/}" "$ovm/$s" 2>/dev/null && log "overlay : $nom/$s"
+                fi
+            done
         done
+    done
+}
+
+poser_liens_serveur() {
+    srv="$(find "$WINEPREFIX/drive_c/users" -maxdepth 1 -type d -name "BannerlordCoop Dedicated Server*" 2>/dev/null | head -1)"
+    [ -n "$srv" ] || return 0
+    [ -d "$srv/engine/Modules" ] || return 0
+    for mod in "$DATA/Modules"/*/; do
+        nom="$(basename "$mod")"
+        est_vanille "$nom" && continue
+        [ -e "$srv/engine/Modules/$nom" ] && continue
+        ln -s "${mod%/}" "$srv/engine/Modules/$nom" 2>/dev/null && log "serveur : module $nom relie"
     done
 }
 
@@ -199,6 +229,7 @@ poser_compat() {
 poser_mods
 poser_compat
 poser_overlays
+poser_liens_serveur
 
 
 # --- 4. Bureau X, avec le mot de passe du panneau ---------------------------
@@ -286,6 +317,7 @@ log "=============================================================="
 # --- 7. L'outil ------------------------------------------------------------
 poser_compat
 poser_overlays
+poser_liens_serveur
 cd "$OUTIL" || die "dossier de l'outil introuvable"
 if pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
     log "outil deja en cours d'execution"
