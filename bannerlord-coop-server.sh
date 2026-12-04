@@ -212,6 +212,16 @@ prepare_config() {
     # AMP maps settings directly into this file. Only normalize engine defaults
     # and the allocated port; never replace UI settings from a second file.
     temporary=$(mktemp "$data/.server-config.XXXXXX")
+    # SAVE_NAME force la campagne : indispensable pour tester une nouveaute sans
+    # toucher la partie en cours. Sans elle, un essai charge la sauvegarde de
+    # production et l ecrase a l autosave (« Forcing load anyway »).
+    if [[ -n "${SAVE_NAME:-}" ]]; then
+        [[ "$SAVE_NAME" =~ ^[A-Za-z0-9_-]{1,80}$ ]] || die "SAVE_NAME invalide : $SAVE_NAME"
+        jq --arg n "$SAVE_NAME" '.saveName = $n' "$old" > "$temporary" && mv -f -- "$temporary" "$old"
+        chmod 600 "$old"
+        temporary=$(mktemp "$data/.server-config.XXXXXX")
+        log "campagne forcee par l environnement : $SAVE_NAME"
+    fi
     if ! jq --argjson port "$port" '
       . + {port:$port, saveName:(.saveName // "saveauto1"),
         autosaveMinutes:(.autosaveMinutes // 5), logFile:true, steam:(.steam // false),
