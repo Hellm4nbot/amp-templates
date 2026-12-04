@@ -86,13 +86,43 @@ fi
 [ -f "$OUTIL/bin/ModderLords.Hook.dll" ] || log "ATTENTION : bin/ModderLords.Hook.dll manquant — l'hebergement en a besoin"
 [ -d "$OUTIL/compat" ] || log "ATTENTION : dossier compat/ manquant — les gardes serveur en dependent"
 
-# --- 4. Bureau X ------------------------------------------------------------
+# --- 4. Bureau X, avec le mot de passe du panneau ---------------------------
+# L'entree de l'image (/coodsz-desktop.sh) demarre son propre Xvnc AVANT que
+# l'agent AMP n'injecte les reglages du template : elle ne peut donc jamais voir
+# le mot de passe du panneau et genere le sien. On reprend le bureau comme le
+# fait le template TAOM : on ecrit mot de passe + rfbauth, on relance Xvnc, et on
+# affiche le mot de passe dans la console.
+VNC_HOME="${HOME:-/home/amp}"
+PW_FILE="$VNC_HOME/.coodsz-vnc.pass"
+RFB_FILE="$VNC_HOME/.coodsz-vnc.rfbauth"
+vncpw=""
+origine=""
+case "${COODSZ_VNC_PASSWORD:-}" in
+    ''|*'{{'*) ;;
+    *) vncpw="$COODSZ_VNC_PASSWORD"; origine="reglage VNC Password du panneau" ;;
+esac
+if [ -z "$vncpw" ] && [ -s "$PW_FILE" ]; then
+    read -r vncpw < "$PW_FILE" || true
+    [ -n "$vncpw" ] && origine="mot de passe conserve avec l'instance"
+fi
+if [ -z "$vncpw" ]; then
+    vncpw="$(tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 12)"
+    origine="genere maintenant"
+fi
+printf '%s' "$vncpw" > "$PW_FILE" 2>/dev/null; chmod 600 "$PW_FILE" 2>/dev/null
+printf '%s\n' "$vncpw" | vncpasswd -f > "$RFB_FILE" 2>/dev/null; chmod 600 "$RFB_FILE" 2>/dev/null
+
+pkill -x fluxbox 2>/dev/null
+pkill -x Xvnc 2>/dev/null
+sleep 1
+log "demarrage de Xvnc sur :99 (authentification par mot de passe)"
+Xvnc :99 -geometry 1280x900 -depth 24 -rfbport 5900 \
+     -rfbauth "$RFB_FILE" -SecurityTypes VncAuth -AlwaysShared \
+     -desktop modderlords >/tmp/xvnc.log 2>&1 &
+sleep 3
 if ! pgrep -x Xvnc >/dev/null 2>&1; then
-    log "demarrage de Xvnc sur :99"
-    Xvnc :99 -geometry 1400x950 -depth 24 -rfbport 5900 \
-         -SecurityTypes None -AlwaysShared -desktop modderlords >/tmp/xvnc.log 2>&1 &
-    sleep 3
-    pgrep -x Xvnc >/dev/null 2>&1 || { tail -5 /tmp/xvnc.log; die "Xvnc n'a pas demarre"; }
+    tail -5 /tmp/xvnc.log 2>/dev/null
+    die "Xvnc n'a pas demarre"
 fi
 pgrep -x fluxbox >/dev/null 2>&1 || { fluxbox >/tmp/fluxbox.log 2>&1 & sleep 1; }
 
@@ -121,6 +151,7 @@ esac
 
 log "=============================================================="
 log " ModderLords ${ML_TAG} dans le navigateur"
+log "   mot de passe : ${vncpw}   (${origine})"
 log "   http://$HOST_AFFICHE:<port>/vnc.html"
 log "   <port> = ligne « Interface ModderLords » de l'onglet Ports (relais :$OUVERT)"
 log " interface graphique : aucune fenetre ne s'ouvre chez toi, tout se passe"
@@ -169,15 +200,30 @@ else
 fi
 
 # --- 8. Maintien en vie ----------------------------------------------------
-# AMP considere l'instance vivante tant que ce script tourne. On surveille
-# l'outil : s'il tombe, on le dit au lieu de laisser une instance « vivante »
-# sans interface.
+# AMP considere l'instance vivante tant que ce script tourne. L'outil est une
+# application de bureau : elle peut mourir sur une boite de dialogue Windows que
+# Wine ne sait pas honorer (mesure du 04/12 : « Parcourir » -> Microsoft.Win32.
+# OpenFolderDialog -> AllocateComObject -> 0xC0000005, processus tue). Plutot que
+# de laisser l'instance mourir avec elle, on la relance : l'operateur retrouve sa
+# fenetre au lieu d'un shard arrete.
+relances=0
 while true; do
     sleep 30
-    if ! pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
-        cp -f /tmp/xvnc.log "$LOGDIR/" 2>/dev/null
-        log "outil arrete (fenetre fermee ou plantage). Journaux dans $LOGDIR/"
-        tail -12 "$LOGDIR/modderlords.out" 2>/dev/null
+    pgrep -f "ModderLords.exe" >/dev/null 2>&1 && continue
+    cp -f /tmp/xvnc.log "$LOGDIR/" 2>/dev/null
+    cp -f "$LOGDIR/modderlords.out" "$LOGDIR/modderlords.out.dernier" 2>/dev/null
+    log "outil arrete (fenetre fermee ou plantage). Dernieres lignes :"
+    tail -6 "$LOGDIR/modderlords.out" 2>/dev/null | sed 's/^/    /'
+    relances=$((relances + 1))
+    if [ "$relances" -gt 20 ]; then
+        log "ERREUR : l'outil est tombe $relances fois, arret. Journaux dans $LOGDIR/"
         exit 1
     fi
+    log "relance de l'outil ($relances/20)"
+    ( cd "$OUTIL" && wine ModderLords.exe >>"$LOGDIR/modderlords.out" 2>&1 & )
+    for _ in $(seq 1 15); do
+        sleep 2
+        pgrep -f "ModderLords.exe" >/dev/null 2>&1 && break
+    done
+    pgrep -f "ModderLords.exe" >/dev/null 2>&1 && log "fenetre de nouveau ouverte"
 done
