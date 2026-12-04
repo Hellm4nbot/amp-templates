@@ -1,0 +1,30 @@
+[
+ {
+  "Protocol": "TCP",
+  "Port": 8642,
+  "Ref": "NoVNCPort",
+  "Name": "Interface ModderLords",
+  "Description": "Interface de ModderLords dans le navigateur. Le conteneur ouvre noVNC sur 8642 en dur, plus la plage 8643-8648 au cas ou AMP attribuerait un autre numero a l instance. Ouvrir http://adresse:<port>/vnc.html ."
+ },
+ {
+  "Protocol": "UDP",
+  "Port": 4200,
+  "Ref": "GamePort",
+  "Name": "Port de jeu Coop",
+  "Description": "Port de connexion des joueurs. Port par defaut du serveur Coop heberge par ModderLords ; l outil l ecrit dans la configuration du serveur. AMP publie 1:1 : ce numero est a la fois le port hote et le port conteneur."
+ },
+ {
+  "Protocol": "UDP",
+  "Port": 4201,
+  "Ref": "GamePort2",
+  "Name": "Port de jeu Coop +1",
+  "Description": "Second port du serveur Coop, toujours egal au port de jeu + 1. Publie pour que les deux moities de la connexion arrivent."
+ },
+ {
+  "Protocol": "Both",
+  "Port": 7248,
+  "Ref": "EnginePort",
+  "Name": "Port moteur",
+  "Description": "Port interne du moteur Bannerlord. Les joueurs ne s y connectent jamais."
+ }
+]
