@@ -62,5 +62,21 @@
     "Placeholder": "af91c906...",
     "Required": false,
     "EnumValues": {}
+  },
+  {
+    "DisplayName": "Mods archive",
+    "Category": "ModderLords:stadia_controller",
+    "Subcategory": "Mods:settings:5",
+    "Description": "Mods de contenu a poser dans data/Modules, une URL par entree separee par des points-virgules, chaque entree pouvant porter son empreinte (URL|sha256). Les archives .zip et .7z sont acceptees ; le dossier du module est reconnu a son SubModule.xml. Les entrees d'exemple (exemple, example.com) sont ignorees.",
+    "Keywords": "mods,archive,url,sha256,modules",
+    "FieldName": "ModsArchive",
+    "InputType": "text",
+    "ParamFieldName": "$.ModsArchive",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "",
+    "Placeholder": "https://…/ImprovedGarrisons.zip;https://…/OpenSourceArmory.zip",
+    "Required": false,
+    "EnumValues": {}
   }
 ]

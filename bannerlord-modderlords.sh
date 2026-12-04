@@ -86,6 +86,83 @@ fi
 [ -f "$OUTIL/bin/ModderLords.Hook.dll" ] || log "ATTENTION : bin/ModderLords.Hook.dll manquant — l'hebergement en a besoin"
 [ -d "$OUTIL/compat" ] || log "ATTENTION : dossier compat/ manquant — les gardes serveur en dependent"
 
+# --- 3bis. Mods de contenu et module de compatibilite ----------------------
+# Les mods vivent dans data/Modules, comme dans tout serveur dedie Bannerlord.
+# Chaque entree de « Mods archive » est une URL, ou URL|sha256, separees par des
+# points-virgules. On extrait proprement : l'archive Nexus contient tantot le
+# dossier du module a la racine, tantot un dossier intermediaire, donc on cherche
+# le SubModule.xml plutot que de deviner.
+poser_un_mod() {
+    a="$1"
+    work="/tmp/mods/x-$$"; rm -rf "$work"; mkdir -p "$work"
+    case "$a" in
+        *.7z)  7z x -y -o"$work" "$a" >/dev/null 2>&1 ;;
+        *.zip) unzip -q -o "$a" -d "$work" >/dev/null 2>&1 ;;
+        *) log "  format inconnu : $(basename "$a")"; return 1 ;;
+    esac
+    m="$(find "$work" -maxdepth 3 -name SubModule.xml -printf '%h\n' 2>/dev/null | head -1)"
+    if [ -z "$m" ]; then
+        log "  aucun SubModule.xml dans $(basename "$a"), archive ignoree"
+        rm -rf "$work"; return 1
+    fi
+    nom_mod="$(basename "$m")"
+    mkdir -p "$DATA/Modules"
+    rm -rf "$DATA/Modules/$nom_mod"
+    mv "$m" "$DATA/Modules/$nom_mod" && log "  module pose : $nom_mod"
+    rm -rf "$work"
+}
+
+poser_mods() {
+    [ -n "${MODDERLORDS_MODS_ARCHIVE:-}" ] || return 0
+    mkdir -p /tmp/mods "$DATA/Modules"
+    printf '%s\n' "$MODDERLORDS_MODS_ARCHIVE" | tr ';' '\n' | while IFS= read -r entree; do
+        entree="$(printf '%s' "$entree" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+        [ -n "$entree" ] || continue
+        case "$entree" in *exemple*|*example.com*|*example.org*) continue ;; esac
+        url="${entree%%|*}"; sha=""
+        case "$entree" in *"|"*) sha="${entree##*|}"; sha="$(printf '%s' "$sha" | tr -d '[:space:]')" ;; esac
+        nom="$(basename "${url%%\?*}")"
+        local_file="/tmp/mods/$nom"
+        if [ ! -s "$local_file" ]; then
+            log "telechargement : $nom"
+            curl -fL --retry 3 --retry-delay 5 -o "$local_file.part" "$url" >/dev/null 2>&1 \
+                || { log "  ECHEC du telechargement, entree ignoree"; rm -f "$local_file.part"; continue; }
+            mv -f "$local_file.part" "$local_file"
+        else
+            log "deja en cache : $nom"
+        fi
+        if [ -n "$sha" ]; then
+            got="$(sha256sum "$local_file" | cut -d' ' -f1)"
+            if [ "$got" != "$sha" ]; then
+                log "  empreinte incorrecte pour $nom, entree ignoree"
+                rm -f "$local_file"
+                continue
+            fi
+        fi
+        poser_un_mod "$local_file"
+    done
+}
+
+# ModderLords relie chaque module de compatibilite dans engine/Modules du serveur
+# dedie par un point de jonction Windows : Wine refuse de le creer (« Failed to
+# open … », mesure du 04/12) et le serveur demarre alors sans les correctifs. On
+# pose donc une vraie copie, refaite a chaque demarrage si le dossier a ete
+# regenere par un telechargement de Coop.
+poser_compat() {
+    srv="$(find "$WINEPREFIX/drive_c/users" -maxdepth 2 -type d -name "BannerlordCoop Dedicated Server*" 2>/dev/null | head -1)"
+    [ -n "$srv" ] || return 0
+    [ -d "$srv/engine/Modules" ] || return 0
+    for c in "$OUTIL"/compat/*/; do
+        [ -d "$c" ] || continue
+        n="$(basename "$c")"
+        [ -e "$srv/engine/Modules/$n" ] && continue
+        cp -a "$c" "$srv/engine/Modules/$n" 2>/dev/null && log "compatibilite posee : $n"
+    done
+}
+
+poser_mods
+poser_compat
+
 # --- 4. Bureau X, avec le mot de passe du panneau ---------------------------
 # L'entree de l'image (/coodsz-desktop.sh) demarre son propre Xvnc AVANT que
 # l'agent AMP n'injecte les reglages du template : elle ne peut donc jamais voir
@@ -169,6 +246,7 @@ log " 6. Launch server, puis accepter les termes de Coop a la main"
 log "=============================================================="
 
 # --- 7. L'outil ------------------------------------------------------------
+poser_compat
 cd "$OUTIL" || die "dossier de l'outil introuvable"
 if pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
     log "outil deja en cours d'execution"
