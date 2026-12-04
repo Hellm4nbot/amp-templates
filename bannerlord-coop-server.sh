@@ -756,7 +756,6 @@ start() {
             MoreNationsRemastered)        log "INCOMPATIBLE : $id — patche des types client (ViewModelCollection)" ;;
             MoreNationsRemasteredFix)     log "INCOMPATIBLE : $id — interface, TwoDimension absente" ;;
             DualWield)                    log "INCOMPATIBLE : $id — depend de TAOM.Dependencies et LOTRLOME_Armory" ;;
-            DedicatedServer.IGCoopCompat) log "INCOMPATIBLE : $id — ne charge qu avec Bannerlord.Harmony, lui-meme incompatible" ;;
             *) : ;;
         esac
     done
@@ -766,6 +765,8 @@ start() {
     # au milieu des types. On les signale avant le lancement.
     local client='' extra d asm
     for extra in ${chaine//\*/ }; do
+        # Modules du paquet (Native, Coop…) : ils trouvent ces assemblies chez Coop.
+        [[ -d "$ROOT/mods/$extra" ]] || continue
         for d in "$ROOT/server/engine/Modules/$extra"/bin/Win64_Shipping_Server/*.dll; do
             [[ -f "$d" ]] || continue
             for asm in TaleWorlds.MountAndBlade.View TaleWorlds.TwoDimension TaleWorlds.MountAndBlade.GauntletUI; do
