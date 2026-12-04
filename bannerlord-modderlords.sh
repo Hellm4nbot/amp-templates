@@ -175,61 +175,30 @@ est_vanille() {
     return 1
 }
 
-poser_overlays() {
+# Wine stable ne sait pas creer de jonction NTFS : les versions precedentes
+# posaient donc des liens Unix ou des copies dures a la place, en vain. Wine
+# STAGING (patchs ntdll de Erich Hoover) sait faire un vrai point de reparse,
+# l'outil relie donc ses mods lui-meme. On se contente de retirer les artefacts
+# des versions precedentes, qui empecheraient l'outil de creer ses jonctions.
+nettoyer_pour_jonctions() {
     ov="$WINEPREFIX/drive_c/users/amp/AppData/Local/ModderLords/overlay"
-    [ -d "$ov" ] || return 0
-    for profil in "$ov"/*/; do
-        [ -d "$profil" ] || continue
-        for mod in "$DATA/Modules"/*/; do
-            nom="$(basename "$mod")"
-            est_vanille "$nom" && continue
-            ovm="$profil$nom"
-            [ -d "$ovm" ] || continue
-            for sous in "$mod"*/; do
-                [ -d "$sous" ] || continue
-                s="$(basename "$sous")"
-                if [ "$s" = "bin" ]; then
-                    mkdir -p "$ovm/bin" 2>/dev/null
-                    if [ ! -e "$ovm/bin/Win64_Shipping_Server" ] && [ -d "$mod/bin/Win64_Shipping_Client" ]; then
-                        ln -s "$mod/bin/Win64_Shipping_Client" "$ovm/bin/Win64_Shipping_Server" 2>/dev/null \
-                            && log "overlay : $nom/bin/Win64_Shipping_Server"
-                    fi
-                elif [ ! -e "$ovm/$s" ]; then
-                    ln -s "${sous%/}" "$ovm/$s" 2>/dev/null && log "overlay : $nom/$s"
-                fi
-            done
+    if [ -d "$ov" ]; then
+        rm -rf "$ov" && log "overlay purge (l'outil le reconstruit en jonctions)"
+    fi
+    srv="$(find "$WINEPREFIX/drive_c/users" -maxdepth 1 -type d -name "BannerlordCoop Dedicated Server*" 2>/dev/null | head -1)"
+    [ -n "$srv" ] || return 0
+    for mod in "$DATA/Modules"/*/; do
+        nom="$(basename "$mod")"
+        est_vanille "$nom" && continue
+        for d in "$srv/engine/Modules/$nom" "$srv/Modules/$nom"; do
+            [ -e "$d" ] || continue
+            rm -rf "$d" && log "artefact retire : ${d#$srv/}"
         done
     done
 }
 
-poser_liens_serveur() {
-    srv="$(find "$WINEPREFIX/drive_c/users" -maxdepth 1 -type d -name "BannerlordCoop Dedicated Server*" 2>/dev/null | head -1)"
-    [ -n "$srv" ] || return 0
-    [ -d "$srv/engine/Modules" ] || return 0
-    for mod in "$DATA/Modules"/*/; do
-        nom="$(basename "$mod")"
-        est_vanille "$nom" && continue
-        [ -e "$srv/engine/Modules/$nom" ] && continue
-        ln -s "${mod%/}" "$srv/engine/Modules/$nom" 2>/dev/null && log "serveur : module $nom relie"
-    done
-}
-
-poser_compat() {
-    srv="$(find "$WINEPREFIX/drive_c/users" -maxdepth 2 -type d -name "BannerlordCoop Dedicated Server*" 2>/dev/null | head -1)"
-    [ -n "$srv" ] || return 0
-    [ -d "$srv/engine/Modules" ] || return 0
-    for c in "$OUTIL"/compat/*/; do
-        [ -d "$c" ] || continue
-        n="$(basename "$c")"
-        [ -e "$srv/engine/Modules/$n" ] && continue
-        cp -a "$c" "$srv/engine/Modules/$n" 2>/dev/null && log "compatibilite posee : $n"
-    done
-}
-
 poser_mods
-poser_compat
-poser_overlays
-poser_liens_serveur
+nettoyer_pour_jonctions
 
 
 # --- 4. Bureau X, avec le mot de passe du panneau ---------------------------
@@ -315,9 +284,7 @@ log " 6. Launch server, puis accepter les termes de Coop a la main"
 log "=============================================================="
 
 # --- 7. L'outil ------------------------------------------------------------
-poser_compat
-poser_overlays
-poser_liens_serveur
+nettoyer_pour_jonctions
 cd "$OUTIL" || die "dossier de l'outil introuvable"
 if pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
     log "outil deja en cours d'execution"
