@@ -11,7 +11,7 @@
     "UpdateStageName": "Script du template (GitHub, versionne par chemin)",
     "UpdateSourcePlatform": "Linux",
     "UpdateSource": "FetchURL",
-    "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/scripts/v1/bannerlord-modderlords.sh",
+    "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/scripts/v2/bannerlord-modderlords.sh",
     "UpdateSourceTarget": "{{$FullRootDir}}",
     "UpdateSourceArgs": "bannerlord-modderlords.sh",
     "OverwriteExistingFiles": true,

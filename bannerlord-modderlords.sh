@@ -15,8 +15,11 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA="$ROOT/data"
 OUTIL="$DATA/modderlords"
+LOGDIR="$ROOT/logs"
 
-log() { printf '[modderlords] %s\n' "$*"; }
+mkdir -p "$LOGDIR" 2>/dev/null
+
+log() { printf '[modderlords] %s\n' "$*"; printf '[modderlords] %s\n' "$*" >>"$LOGDIR/modderlords.log" 2>/dev/null; }
 die() { log "ERREUR : $*"; exit 1; }
 
 ML_TAG="${MODDERLORDS_TAG:-v1.14.0}"
@@ -139,15 +142,30 @@ cd "$OUTIL" || die "dossier de l'outil introuvable"
 if pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
     log "outil deja en cours d'execution"
 else
-    log "lancement de ModderLords.exe"
-    wine ModderLords.exe >/tmp/modderlords.out 2>&1 &
+    # Premier demarrage : le prefixe vient d'etre cree et Wine peut echouer une
+    # fois avant que le registre soit stable (mesure du 04/12 : la fenetre ne
+    # s'ouvre pas, le script sortait en code 1 au bout de 46 s et l'instance
+    # mourait). On relance au lieu d'abandonner.
+    for essai in 1 2 3; do
+        log "lancement de ModderLords.exe (essai $essai/3)"
+        wine ModderLords.exe >"$LOGDIR/modderlords.out" 2>&1 &
+        for _ in $(seq 1 20); do
+            sleep 2
+            pgrep -f "ModderLords.exe" >/dev/null 2>&1 && break
+        done
+        pgrep -f "ModderLords.exe" >/dev/null 2>&1 && break
+        log "  fenetre non ouverte, dernieres lignes :"
+        tail -6 "$LOGDIR/modderlords.out" 2>/dev/null | sed 's/^/    /'
+        sleep 5
+    done
 fi
-sleep 8
 if pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
     log "modderlords : interface prete (fenetre ouverte dans le bureau distant)"
 else
-    log "ATTENTION : ModderLords.exe ne tourne pas — dernieres lignes :"
-    tail -8 /tmp/modderlords.out 2>/dev/null
+    cp -f /tmp/xvnc.log "$LOGDIR/" 2>/dev/null
+    cp -f /tmp/websockify-*.log "$LOGDIR/" 2>/dev/null
+    log "ERREUR : l'outil ne demarre pas. Journaux conserves dans $LOGDIR/"
+    exit 1
 fi
 
 # --- 8. Maintien en vie ----------------------------------------------------
@@ -157,8 +175,9 @@ fi
 while true; do
     sleep 30
     if ! pgrep -f "ModderLords.exe" >/dev/null 2>&1; then
-        log "outil arrete (fenetre fermee ou plantage). Dernieres lignes :"
-        tail -12 /tmp/modderlords.out 2>/dev/null
+        cp -f /tmp/xvnc.log "$LOGDIR/" 2>/dev/null
+        log "outil arrete (fenetre fermee ou plantage). Journaux dans $LOGDIR/"
+        tail -12 "$LOGDIR/modderlords.out" 2>/dev/null
         exit 1
     fi
 done
