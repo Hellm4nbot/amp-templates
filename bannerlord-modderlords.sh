@@ -104,12 +104,15 @@ fi
 # le SubModule.xml plutot que de deviner.
 CACHE_MODS="$ROOT/mods-cache"
 
-poser_un_mod() {   # $1 archive, $2 fichier temoin, $3 empreinte effective
-    a="$1"; stamp="$2"; sha="$3"
+poser_un_mod() {   # $1 archive, $2 temoin, $3 empreinte, $4 racine (defaut Modules)
+    a="$1"; stamp="$2"; sha="$3"; racine="${4:-Modules}"
     if [ -f "$stamp" ]; then
-        IFS='|' read -r sha_connu nom_connu < "$stamp" || true
-        if [ "$sha_connu" = "$sha" ] && [ -n "${nom_connu:-}" ] && [ -d "$DATA/Modules/$nom_connu" ]; then
-            log "  deja installe : $nom_connu"
+        IFS='|' read -r sha_connu liste_connue < "$stamp" || true
+        if [ "$sha_connu" = "$sha" ] && [ -n "${liste_connue:-}" ] &&            printf '%s\n' "$liste_connue" | tr ',' '\n' | while IFS= read -r n; do
+               [ -n "$n" ] || continue
+               [ -d "$DATA/$racine/$n" ] || exit 1
+           done; then
+            log "  deja installe : $liste_connue"
             return 0
         fi
     fi
@@ -119,18 +122,35 @@ poser_un_mod() {   # $1 archive, $2 fichier temoin, $3 empreinte effective
         *.zip) unzip -q -o "$a" -d "$work" >/dev/null 2>&1 ;;
         *) log "  format inconnu : $(basename "$a")"; return 1 ;;
     esac
-    m="$(find "$work" -maxdepth 3 -name SubModule.xml -printf '%h\n' 2>/dev/null | head -1)"
-    if [ -z "$m" ]; then
+    # Tous les modules de l'archive, pas seulement le premier : un pack serveur en
+    # contient une vingtaine. On garde le chemin le plus court pour chaque nom, ce
+    # qui absorbe les archives a double niveau (ButterLib/ButterLib/SubModule.xml).
+    map="$(find "$work" -maxdepth 4 -name SubModule.xml -printf '%d\t%h\n' 2>/dev/null | sort -n)"
+    if [ -z "$map" ]; then
         log "  aucun SubModule.xml dans $(basename "$a"), archive ignoree"
         rm -rf "$work"; return 1
     fi
-    nom_mod="$(basename "$m")"
-    mkdir -p "$DATA/Modules"
-    rm -rf "$DATA/Modules/$nom_mod"
-    if mv "$m" "$DATA/Modules/$nom_mod"; then
-        log "  module pose : $nom_mod"
-        printf '%s|%s\n' "$sha" "$nom_mod" > "$stamp" 2>/dev/null
-    fi
+    poses=""
+    while IFS=$'\t' read -r prof ondeur; do
+        [ -n "${ondeur:-}" ] || continue
+        nom_mod="$(basename "$ondeur")"
+        case ",$poses," in *",$nom_mod,"*) continue ;; esac
+        # racine : un dossier de tete nomme Modules* impose la sienne (packs mixtes)
+        rel="${ondeur#$work/}"; tete="${rel%%/*}"
+        case "$tete" in
+            Modules*) [ "$tete" != "$rel" ] && cible="$tete" || cible="$racine" ;;
+            *)        cible="$racine" ;;
+        esac
+        mkdir -p "$DATA/$cible"
+        rm -rf "$DATA/$cible/$nom_mod"
+        if mv "$ondeur" "$DATA/$cible/$nom_mod"; then
+            log "  module pose : $cible/$nom_mod"
+            poses="${poses:+$poses,}$nom_mod"
+        fi
+    done <<EOF
+$map
+EOF
+    [ -n "$poses" ] && printf '%s|%s\n' "$sha" "$poses" > "$stamp" 2>/dev/null
     rm -rf "$work"
 }
 
@@ -141,8 +161,17 @@ poser_mods() {
         entree="$(printf '%s' "$entree" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
         [ -n "$entree" ] || continue
         case "$entree" in *exemple*|*example.com*|*example.org*) continue ;; esac
-        url="${entree%%|*}"; sha=""
-        case "$entree" in *"|"*) sha="$(printf '%s' "${entree##*|}" | tr -d '[:space:]')" ;; esac
+        # trois champs possibles : URL | sha256 | racine cible (Modules par defaut)
+        url="${entree%%|*}"; reste=""
+        case "$entree" in *"|"*) reste="${entree#*|}" ;; esac
+        sha=""; racine="Modules"
+        case "$reste" in
+            "") ;;
+            *"|"*) sha="$(printf '%s' "${reste%%|*}" | tr -d '[:space:]')"
+                   racine="$(printf '%s' "${reste#*|}" | tr -d '[:space:]')" ;;
+            *)     sha="$(printf '%s' "$reste" | tr -d '[:space:]')" ;;
+        esac
+        case "$racine" in Modules*|"") ;; *) racine="Modules" ;; esac
         nom="$(basename "${url%%\?*}")"
         local_file="$CACHE_MODS/$nom"
         if [ ! -s "$local_file" ]; then
@@ -163,7 +192,7 @@ poser_mods() {
         else
             sha="$(sha256sum "$local_file" | cut -d' ' -f1)"
         fi
-        poser_un_mod "$local_file" "$local_file.stamp" "$sha"
+        poser_un_mod "$local_file" "$local_file.stamp" "$sha" "$racine"
     done
 }
 
