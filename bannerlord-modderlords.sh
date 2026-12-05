@@ -29,6 +29,11 @@ ML_URL="https://github.com/PlueRyvius/ModderLords/releases/download/${ML_TAG}/Mo
 export DISPLAY="${DISPLAY:-:99}"
 export WINEPREFIX="${WINEPREFIX:-$ROOT/.wine}"
 export WINEDEBUG="${WINEDEBUG:--all}"
+# Popups WPF (la liste deroulante du champ Profile) : Wine ne compose pas les fenetres
+# a transparence, donc la liste se cree sans jamais s'afficher. Desactiver dwmapi fait
+# repondre « pas de composition » a WPF, qui dessine alors ses popups comme de simples
+# fenetres — c'est ce qui rend la liste cliquable. Ne jamais y mettre mscoree (casse .NET 8).
+export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-dwmapi=}"
 # wine-10 refuse de lancer un exe sans XDG_RUNTIME_DIR (code 126), et winetricks
 # echoue pour la meme raison quand AMP nous lance hors de son shell habituel.
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$DATA/.xdg}"
