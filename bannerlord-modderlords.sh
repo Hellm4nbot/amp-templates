@@ -29,11 +29,6 @@ ML_URL="https://github.com/PlueRyvius/ModderLords/releases/download/${ML_TAG}/Mo
 export DISPLAY="${DISPLAY:-:99}"
 export WINEPREFIX="${WINEPREFIX:-$ROOT/.wine}"
 export WINEDEBUG="${WINEDEBUG:--all}"
-# Popups WPF (la liste deroulante du champ Profile) : Wine ne compose pas les fenetres
-# a transparence, donc la liste se cree sans jamais s'afficher. Desactiver dwmapi fait
-# repondre « pas de composition » a WPF, qui dessine alors ses popups comme de simples
-# fenetres — c'est ce qui rend la liste cliquable. Ne jamais y mettre mscoree (casse .NET 8).
-export WINEDLLOVERRIDES="${WINEDLLOVERRIDES:-dwmapi=}"
 # wine-10 refuse de lancer un exe sans XDG_RUNTIME_DIR (code 126), et winetricks
 # echoue pour la meme raison quand AMP nous lance hors de son shell habituel.
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$DATA/.xdg}"
@@ -69,6 +64,16 @@ if [ ! -f "$STAMP" ]; then
     fi
 fi
 [ -f "$STAMP" ] && log "polices Microsoft : en place" || log "polices Microsoft : ABSENTES, l'outil risque de planter a l'affichage"
+# Rendu logiciel de WPF : avec l'acceleration, les popups (la liste deroulante du champ
+# Profile) sont des fenetres a transparence que Wine ne compose pas — la liste s'ouvre
+# sans jamais s'afficher. Desactiver dwmapi casse le demarrage de l'outil, cette cle-ci
+# non : elle force le rendu logiciel et les popups redeviennent de simples fenetres.
+# La cle vit dans le prefixe : on la rejoue a chaque demarrage pour survivre a un
+# prefixe recree (Update qui remplace .wine).
+if ! wine reg query 'HKCU\Software\Microsoft\Avalon.Graphics' 2>/dev/null | grep -q DisableHWAcceleration; then
+    wine reg add 'HKCU\Software\Microsoft\Avalon.Graphics' /v DisableHWAcceleration \
+        /t REG_DWORD /d 1 /f >/dev/null 2>&1 && log "rendu WPF : acceleration desactivee (popups visibles)"
+fi
 
 # --- 3. Archive de l'outil (empreinte verifiee) -----------------------------
 mkdir -p "$DATA"
