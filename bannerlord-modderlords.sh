@@ -295,7 +295,7 @@ else
     # mourait). On relance au lieu d'abandonner.
     for essai in 1 2 3; do
         log "lancement de ModderLords.exe (essai $essai/3)"
-        wine ModderLords.exe >"$LOGDIR/modderlords.out" 2>&1 &
+        wine explorer /desktop=ml,1280x900 ModderLords.exe >"$LOGDIR/modderlords.out" 2>&1 &
         for _ in $(seq 1 20); do
             sleep 2
             pgrep -f "ModderLords.exe" >/dev/null 2>&1 && break
@@ -336,7 +336,7 @@ while true; do
         exit 1
     fi
     log "relance de l'outil ($relances/20)"
-    ( cd "$OUTIL" && wine ModderLords.exe >>"$LOGDIR/modderlords.out" 2>&1 & )
+    ( cd "$OUTIL" && wine explorer /desktop=ml,1280x900 ModderLords.exe >>"$LOGDIR/modderlords.out" 2>&1 & )
     for _ in $(seq 1 15); do
         sleep 2
         pgrep -f "ModderLords.exe" >/dev/null 2>&1 && break
