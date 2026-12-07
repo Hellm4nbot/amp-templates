@@ -1,7 +1,7 @@
 Meta.DisplayName=Bannerlord Coop - ModderLords (by Ryvius)
 Meta.Description=Lanceur ModderLords (Ryvius) dans son interface WPF d'origine, execute sous Wine et servi dans le navigateur par noVNC. ModderLords choisit les mods, les ordonne et heberge le serveur dedie Coop officiel avec la meme liste : modules client-only acceptes par copie d'ombre du SubModule.xml, DLL des mods resolues par un hook, cache de distances des mods de carte, gardes contre les pop-ups solo. Le template installe l'outil depuis sa release GitHub (URL et empreinte verifiees), pose les polices Microsoft dont WPF a besoin, publie le bureau distant et le port de jeu. Coop et le serveur dedie se telechargent depuis l'interface (« Download Coop », empreintes verifiees) : aucun passage par le Workshop n'est necessaire, et les mises a jour suivent la release GitHub.
 Meta.EndpointURIFormat=
-Meta.ConfigVersion=14
+Meta.ConfigVersion=15
 Meta.MinAMPVersion=3.0.0.0
 Meta.AppConfigId=7a49b46e-0a4b-418a-9c5d-5dde14891712
 Meta.SpecificDockerImage=ghcr.io/hellm4nbot/coodsz-amp:amp3-staging
