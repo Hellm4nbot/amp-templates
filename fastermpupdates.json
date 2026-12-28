@@ -1,0 +1,38 @@
+[
+  {
+    "UpdateStageName": "Script de demarrage (GitHub, versionne par chemin)",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "FetchURL",
+    "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/scripts/v36/fastermp.sh",
+    "UpdateSourceTarget": "{{$FullRootDir}}",
+    "UpdateSourceArgs": "fastermp.sh",
+    "OverwriteExistingFiles": true,
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Script de mise a jour (GitHub, versionne par chemin)",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "FetchURL",
+    "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/scripts/v36/fastermp-update.sh",
+    "UpdateSourceTarget": "{{$FullRootDir}}",
+    "UpdateSourceArgs": "fastermp-update.sh",
+    "OverwriteExistingFiles": true,
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Serveur FasterMP (archive Linux x64 officielle, sha256 verifie)",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "Executable",
+    "UpdateSourceData": "/bin/bash",
+    "UpdateSourceArgs": "-c \"bash {{$FullRootDir}}fastermp-update.sh {{$FullRootDir}}\"",
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Verification : binaire sixm-server present",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "Executable",
+    "UpdateSourceData": "/bin/bash",
+    "UpdateSourceArgs": "-c \"test -x '{{$FullRootDir}}sixm-server/sixm-server' && echo 'binaire present : sixm-server' || { echo 'binaire MANQUANT : l update a echoue'; exit 1; }\"",
+    "SkipOnFailure": false
+  }
+]

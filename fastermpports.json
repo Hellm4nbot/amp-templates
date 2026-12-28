@@ -1,0 +1,9 @@
+[
+ {
+  "Protocol": "UDP",
+  "Port": 30120,
+  "Ref": "GamePort",
+  "Name": "Port de jeu FasterMP",
+  "Description": "Port de connexion des joueurs (UDP/QUIC). Port par defaut du serveur, 30120/tcp n'est pas utilise. AMP publie 1:1 : ce numero est le port hote et le port conteneur ; l'outil s'y lie avec --bind 0.0.0.0:<port>."
+ }
+]
