@@ -16,7 +16,40 @@ un seul `manifest.json` à la racine, tous les fichiers de template au même niv
 | Bannerlord Coop Dedicated Server (CDN fallback) | `bannerlord-coop-cdn*` | créé ici : même serveur, atelier puis CDN de la team |
 | Bannerlord Coop Dedicated Server v2 (CDN) | `blcoop2*` | **archivé** — voir `archive/README.md` |
 | RimWorld Multiplayer (RWMT) | `rwmt*` | créé ici, à partir du binaire `Server-beta.zip` |
+| FasterMP Server | `fastermp*` | créé ici : serveur dédié FasterMP, binaire Linux x64 officiel de fastermp.app, empreinte SHA-256 vérifiée |
 | Coodsz Coop Server Tool (AMP 3) | `coodszcoop*` | **archivé** — voir `archive/README.md` |
+
+## FasterMP (serveur dédié)
+
+Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
+(`sixm-server`), sans jeu, GPU ni compte Steam côté serveur
+(`cubecoders/amp3base:debian`).
+
+- **Installation / Update** : `scripts/v36/fastermp-update.sh` télécharge
+  `https://fastermp.app/downloads/sixm-server-linux-x64.tar.gz`, vérifie son
+  SHA-256 contre `SHA256SUMS.txt` publié au même endroit, sauvegarde
+  `server.toml`, `admins.txt`, `permissions.txt`, les clés/certificats et `data/`
+  dans `Backups/pre-update-<build>-<date>/` avant de remplacer le binaire, puis
+  lance `sixm-server init` au premier démarrage (server.toml, admins.txt,
+  permissions.txt, resources/ — rien n'est écrasé).
+- **Démarrage** : `scripts/v36/fastermp.sh` traduit les réglages du panneau
+  (variables `FMP_*`) en drapeaux de ligne de commande — un drapeau l'emporte sur
+  `server.toml` — et se lie à `0.0.0.0:<port>` avec `--no-open-port` (AMP publie
+  le port).
+- **Port** : UDP 30120 par défaut, publié 1:1. Le serveur n'ouvre que UDP
+  (QUIC) ; aucun port TCP.
+- **Réglages exposés** (onglets du panneau) : nom, qui peut rejoindre (`home`,
+  `friends` avec code d'invitation, `everyone` sur la liste publique), joueurs
+  maximum, description, tags, adresse publique, heure de départ, durée d'une
+  minute de jeu, météo, trafic, piétons, ambiance, noms au-dessus des têtes,
+  niveaux de recherche, police dans la rue, niveau maximum, build identique
+  obligatoire, nom de personnage unique, anticheat (`off`/`log`/`kick`), monde
+  vide, contenu adulte.
+- **Reste de la configuration** : `server.toml`, à éditer dans le gestionnaire de
+  fichiers de l'instance (welcome, admins, convars, `[console]`, `[list]`).
+- **Console** : `who`, `invite`, `restart` (30 s d'avertissement), `admin add`.
+- **Identité** : `sixm-server.key` et `sixm-server.cert*` dans le dossier de
+  l'instance — à ne pas partager ; ils survivent à l'Update.
 
 ## Installation dans AMP
 
