@@ -428,7 +428,7 @@
     "DisplayName": "Ressources externes",
     "Category": "FasterMP:stadia_controller",
     "Subcategory": "Ressources:extension:4",
-    "Description": "Liste d'entrees separees par des points-virgules ou des retours a la ligne : URL d'un zip (ajouter |sha256 pour verifier l'empreinte), page Releases GitHub (derniere release, premiere archive .zip, empreinte lue dans l'API), ou nom du catalogue (freeroam-pack, phone, native-money). Exemple : https://github.com/GuttaPaidInFull/HEADKNOCKA-HOUSING/releases. Chaque ressource doit supporter la build du serveur : voir son README. Installee par l'Update et par chaque Stop/Start si la liste a change (jamais deux fois la meme empreinte).",
+    "Description": "Liste d'entrees separees par des points-virgules ou des retours a la ligne : URL d'un zip (ajouter |sha256 pour verifier l'empreinte), page Releases GitHub (derniere release, premiere archive .zip, empreinte lue dans l'API), depot GitHub https://github.com/<compte>/<depot> (archive du dernier commit, tamponnee par le commit), ou nom du catalogue (freeroam-pack, phone, native-money, xel). Exemple : https://github.com/GuttaPaidInFull/HEADKNOCKA-HOUSING/releases. Chaque ressource doit supporter la build du serveur : voir son README. Installee par l'Update et par chaque Stop/Start si la version a change.",
     "Keywords": "ressources,externes,url,github,zip",
     "FieldName": "ExtraResources",
     "InputType": "text",
@@ -436,8 +436,46 @@
     "IncludeInCommandLine": false,
     "ExcludeFromImport": false,
     "DefaultValue": "",
-    "Placeholder": "https://github.com/compte/depot/releases",
+    "Placeholder": "https://github.com/GuttaPaidInFull/HEADKNOCKA-HOUSING/releases;https://github.com/BlackPhantomm/PhantomFuel",
     "Required": false,
     "EnumValues": {}
+  },
+  {
+    "DisplayName": "XEL (framework roleplay)",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Ressources:extension:4",
+    "Description": "Installe XEL (xel-framework/xel, LGPL-3.0, open source) : la derniere release xel-serveur.zip, soit 41 ressources xel_* (personnages, metiers, argent, inventaire, vehicules, police, casino...), la ville de depart et sa base SQLite dans data/db/. Ne touche pas server.toml. Reprend ce que fait preparer.sh : desactive save, car, peds et chat (autostart = false) et lie xel_ground_1..6. Exige la build 197 ou plus. Le pack XEL est prevu pour un monde vide ; wanted et nameplates sont a decocher dans Reglages. Sur une mise a jour, un fichier modifie localement reste et la nouvelle version arrive en <fichier>.new.",
+    "Keywords": "ressources,xel,roleplay,framework,jobs,inventaire",
+    "FieldName": "InstallXEL",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.InstallXEL",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
+    "DisplayName": "Langue de XEL",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Ressources:extension:4",
+    "Description": "Langue des textes de XEL, ecrite dans resources/xel_core/config/config.luau (locale). Francais ou English. S'applique a l'installation et a chaque passage du script de ressources.",
+    "Keywords": "ressources,xel,langue,locale",
+    "FieldName": "XelLocale",
+    "InputType": "enum",
+    "ParamFieldName": "$.XelLocale",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "fr",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "Francais": "fr",
+      "English": "en"
+    }
   }
 ]
