@@ -26,12 +26,17 @@ Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
 (`cubecoders/amp3base:debian`).
 
 - **Installation / Update** : `scripts/v36/fastermp-update.sh` télécharge
-  `https://fastermp.app/downloads/sixm-server-linux-x64.tar.gz`, vérifie son
-  SHA-256 contre `SHA256SUMS.txt` publié au même endroit, sauvegarde
+  `https://fastermp.app/downloads/sixm-server-linux-x64.tar.gz` et vérifie
+  (1) la **signature ed25519** de `update.json` (clé publique FasterMP, openssl),
+  (2) le SHA-256 de l'archive contre `SHA256SUMS.txt`, (3) le SHA-256 du binaire
+  extrait contre `update.json` signé (sans openssl : repli sur `SHA256SUMS.txt`,
+  non signé), (4) que `--version` donne la build annoncée et que `--check-config`
+  accepte le `server.toml` et les ressources en place. Il sauvegarde
   `server.toml`, `admins.txt`, `permissions.txt`, les clés/certificats et `data/`
-  dans `Backups/pre-update-<build>-<date>/` avant de remplacer le binaire, puis
-  lance `sixm-server init` au premier démarrage (server.toml, admins.txt,
-  permissions.txt, resources/ — rien n'est écrasé).
+  dans `Backups/pre-update-<build>-<date>/` (les **3 dernières seulement** sont
+  conservées) avant de remplacer le binaire, puis lance `sixm-server init` au
+  premier démarrage (server.toml, admins.txt, permissions.txt, resources/ —
+  rien n'est écrasé).
 - **Démarrage** : `scripts/v36/fastermp.sh` traduit les réglages du panneau
   (variables `FMP_*`) en drapeaux de ligne de commande — un drapeau l'emporte sur
   `server.toml` — et se lie à `0.0.0.0:<port>` avec `--no-open-port` (AMP publie
@@ -43,11 +48,16 @@ Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
   maximum, description, tags, adresse publique, heure de départ, durée d'une
   minute de jeu, météo, trafic, piétons, ambiance, noms au-dessus des têtes,
   niveaux de recherche, police dans la rue, niveau maximum, build identique
-  obligatoire, nom de personnage unique, anticheat (`off`/`log`/`kick`), monde
-  vide, contenu adulte.
+  obligatoire, nom de personnage unique, anticheat (`off`/`log`/`kick`),
+  bannissement après kick anticheat (`30m`, `12h`, `7d`…), monde vide, contenu
+  adulte, coups des piétons, panne d'essence (moteur coupé réservoir vide),
+  explosions partagées (joueurs / scripts).
 - **Reste de la configuration** : `server.toml`, à éditer dans le gestionnaire de
   fichiers de l'instance (welcome, admins, convars, `[console]`, `[list]`).
 - **Console** : `who`, `invite`, `restart` (30 s d'avertissement), `admin add`.
+  Regexes AMP posées : arrivée (`... in; N players`), départ (`out:`), chat
+  (`[chat] pseudo: message`), prêt (`resources: N started` n'est pas la regex
+  retenue ; `AppReadyRegex` reste `sixm-server on … UDP/QUIC`).
 - **Identité** : `sixm-server.key` et `sixm-server.cert*` dans le dossier de
   l'instance — à ne pas partager ; ils survivent à l'Update.
 
