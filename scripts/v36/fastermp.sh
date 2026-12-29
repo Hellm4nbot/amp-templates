@@ -42,6 +42,13 @@ if [ -n "$want" ] && [ -f "$RS" ]; then
     bash "$RS" "$ROOT" || log "ATTENTION : installation des ressources en echec (le serveur demarre quand meme)"
 fi
 
+# nzphone (telephone) bloque le telephone du jeu par la part de monde block_phone :
+# world.set_part ne repond qu'en monde vide, sinon la ressource reessaie chaque
+# seconde et ecrit "NZ phone blocked" a chaque fois.
+if { truthy "${FMP_RES_FREEROAM:-}" || truthy "${FMP_RES_PHONE:-}"; } && ! truthy "${FMP_EMPTY_WORLD:-false}"; then
+    log "ATTENTION : nzphone exige le monde vide pour bloquer le telephone du jeu : coche 'Monde vide (scripts)' dans Reglages, sinon il repete 'NZ phone blocked' chaque seconde"
+fi
+
 ARGS=(--config=server.toml --no-open-port --bind "0.0.0.0:$PORT")
 
 add() { # add VAR FLAG : ajoute FLAG + valeur de VAR si elle est non vide
