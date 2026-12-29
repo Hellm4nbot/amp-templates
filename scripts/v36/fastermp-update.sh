@@ -123,7 +123,7 @@ else
         BK="$ROOT/Backups/pre-update-$ov-$stamp"
         mkdir -p "$BK" || die "impossible de creer $BK"
         copied=""
-        for f in server.toml admins.txt permissions.txt names.txt sixm-server.key sixm-server.cert sixm-server.cert.key; do
+        for f in server.toml admins.txt permissions.txt names.txt whitelist-enabled.json whitelist.json sixm-server.key sixm-server.cert sixm-server.cert.key; do
             if [ -f "$ROOT/$f" ]; then
                 cp -a "$ROOT/$f" "$BK/" || die "sauvegarde de $f impossible"
                 copied="$copied $f"

@@ -58,6 +58,13 @@ Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
   Regexes AMP posées : arrivée (`... in; N players`), départ (`out:`), chat
   (`[chat] pseudo: message`), prêt (`resources: N started` n'est pas la regex
   retenue ; `AppReadyRegex` reste `sixm-server on … UDP/QUIC`).
+- **Whitelist** : liste d'invités intégrée au serveur (`whitelist-enabled.json` et
+  `whitelist.json` à la racine de l'instance), pilotée par la commande `/whitelist`
+  du resource `moderation` livré d'origine : `on` (les joueurs présents sont
+  ajoutés), `off`, `add #id|clé|r<num> [nom]`, `remove <num>`, `refused`, sans
+  argument = liste. Refus d'un non-invité : « This server is for invited players
+  only. » `who friends` ne verrouille rien ; seule la whitelist (ou
+  `--fluxer-required`) le fait. Les deux fichiers sont dans les backups pré-update.
 - **Identité** : `sixm-server.key` et `sixm-server.cert*` dans le dossier de
   l'instance — à ne pas partager ; ils survivent à l'Update.
 
