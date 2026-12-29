@@ -272,6 +272,44 @@
     "EnumValues": {}
   },
   {
+    "DisplayName": "Coups des pietons",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Monde:public:2",
+    "Description": "Les pietons du jeu blessent les joueurs en free roam (--npc-punches).",
+    "Keywords": "monde,pietons,degats",
+    "FieldName": "NpcPunches",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.NpcPunches",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
+    "DisplayName": "Panne d'essence",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Monde:public:2",
+    "Description": "Le moteur s'arrete reservoir vide et ne redemarre qu'avec du carburant (--fuel-empty-stops-engine ; jeux qui savent le faire).",
+    "Keywords": "monde,vehicule,carburant",
+    "FieldName": "FuelEmptyStopsEngine",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.FuelEmptyStopsEngine",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
     "DisplayName": "Meme build obligatoire",
     "Category": "FasterMP:stadia_controller",
     "Subcategory": "Regles:rule:3",
@@ -330,6 +368,22 @@
     }
   },
   {
+    "DisplayName": "Bannissement apres kick anticheat",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Regles:rule:3",
+    "Description": "Duree du bannissement d'un joueur expulse par l'anticheat : minutes (m), heures (h) ou jours (d), jusqu'a 3650d (ex. 30m, 12h, 7d). Vide = simple kick.",
+    "Keywords": "regles,anticheat,ban",
+    "FieldName": "AnticheatBan",
+    "InputType": "text",
+    "ParamFieldName": "$.AnticheatBan",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "",
+    "Placeholder": "30m, 12h, 7d (vide = kick seulement)",
+    "Required": false,
+    "EnumValues": {}
+  },
+  {
     "DisplayName": "Monde vide (scripts)",
     "Category": "FasterMP:stadia_controller",
     "Subcategory": "Regles:rule:3",
@@ -357,6 +411,44 @@
     "FieldName": "AdultContent",
     "InputType": "checkbox",
     "ParamFieldName": "$.AdultContent",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
+    "DisplayName": "Explosions partagees (joueurs)",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Regles:rule:3",
+    "Description": "Montre les explosions des joueurs (grenades, lance-roquettes) aux autres (--explosions). Off par defaut : la replique du jeu par les clients n'est pas confirmee sans degats.",
+    "Keywords": "regles,explosions,joueurs",
+    "FieldName": "Explosions",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.Explosions",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
+    "DisplayName": "Explosions partagees (scripts)",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Regles:rule:3",
+    "Description": "Montre les explosions creees par les scripts aux joueurs proches (--script-explosions). Off par defaut.",
+    "Keywords": "regles,explosions,scripts",
+    "FieldName": "ScriptExplosions",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.ScriptExplosions",
     "IncludeInCommandLine": false,
     "ExcludeFromImport": false,
     "DefaultValue": "false",

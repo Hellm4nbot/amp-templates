@@ -81,6 +81,19 @@ truthy "${FMP_COPS:-true}"         || ARGS+=(--no-cops)
 truthy "${FMP_FIRST_JOIN:-false}"  && ARGS+=(--first-join)
 truthy "${FMP_EMPTY_WORLD:-false}" && ARGS+=(--empty-world)
 truthy "${FMP_ADULT:-false}"       && ARGS+=(--adult-content)
+truthy "${FMP_EXPLOSIONS:-false}"            && ARGS+=(--explosions)
+truthy "${FMP_SCRIPT_EXPLOSIONS:-false}"     && ARGS+=(--script-explosions)
+truthy "${FMP_NPC_PUNCHES:-false}"           && ARGS+=(--npc-punches)
+truthy "${FMP_FUEL_EMPTY_STOPS_ENGINE:-false}" && ARGS+=(--fuel-empty-stops-engine)
+# --anticheat-ban : minutes, heures ou jours (30m, 12h, 7d, jusqu'a 3650d)
+aban="${FMP_ANTICHEAT_BAN:-}"
+if [ -n "$aban" ]; then
+    if printf '%s' "$aban" | grep -qE '^[1-9][0-9]{0,3}[mhd]$'; then
+        ARGS+=(--anticheat-ban "$aban")
+    else
+        log "ATTENTION : bannissement anticheat invalide ('$aban') ; attendu 30m, 12h, 7d (max 3650d), ignore"
+    fi
+fi
 
 log "options : ${ARGS[*]}"
 exec "$BIN" "${ARGS[@]}"
