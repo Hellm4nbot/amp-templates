@@ -366,5 +366,78 @@
       "True": "true",
       "False": "false"
     }
+  },
+  {
+    "DisplayName": "Freeroam pack",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Ressources:extension:4",
+    "Description": "Installe le Freeroam pack du catalogue fastermp.app (jobs, race, nzphone : telephone, banque, metiers, courses). Le zip est choisi pour la build du serveur installe et verifie par SHA-256 (SHA256SUMS.txt publie par fastermp.app). Fusionne dans resources/ sans supprimer les fichiers deja la (store.json).",
+    "Keywords": "ressources,freeroam,phone,jobs,race",
+    "FieldName": "InstallFreeroamPack",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.InstallFreeroamPack",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
+    "DisplayName": "Multiplayer phone",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Ressources:extension:4",
+    "Description": "Installe la ressource Multiplayer phone du catalogue fastermp.app (nzphone : numero, appels, SMS, annonces). Meme zip par build, meme verification SHA-256. Fusionne dans resources/.",
+    "Keywords": "ressources,phone,nzphone",
+    "FieldName": "InstallPhone",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.InstallPhone",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
+    "DisplayName": "Native money & jobs",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Ressources:extension:4",
+    "Description": "Installe Native money & jobs du catalogue fastermp.app (jobs : courses taxi et livraison, argent natif et BuckMe). Meme zip par build, meme verification SHA-256. Fusionne dans resources/.",
+    "Keywords": "ressources,argent,jobs,taxi",
+    "FieldName": "InstallNativeMoney",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.InstallNativeMoney",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
+    "DisplayName": "Ressources externes",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Ressources:extension:4",
+    "Description": "Liste d'entrees separees par des points-virgules ou des retours a la ligne : URL d'un zip (ajouter |sha256 pour verifier l'empreinte), page Releases GitHub (derniere release, premiere archive .zip, empreinte lue dans l'API), ou nom du catalogue (freeroam-pack, phone, native-money). Exemple : https://github.com/GuttaPaidInFull/HEADKNOCKA-HOUSING/releases. Chaque ressource doit supporter la build du serveur : voir son README. Installee par l'Update et par chaque Stop/Start si la liste a change (jamais deux fois la meme empreinte).",
+    "Keywords": "ressources,externes,url,github,zip",
+    "FieldName": "ExtraResources",
+    "InputType": "text",
+    "ParamFieldName": "$.ExtraResources",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "",
+    "Placeholder": "https://github.com/compte/depot/releases",
+    "Required": false,
+    "EnumValues": {}
   }
 ]

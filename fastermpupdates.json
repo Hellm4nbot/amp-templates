@@ -20,11 +20,29 @@
     "SkipOnFailure": false
   },
   {
+    "UpdateStageName": "Script des ressources (GitHub, versionne par chemin)",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "FetchURL",
+    "UpdateSourceData": "https://raw.githubusercontent.com/Hellm4nbot/amp-templates/main/scripts/v36/fastermp-resources.sh",
+    "UpdateSourceTarget": "{{$FullRootDir}}",
+    "UpdateSourceArgs": "fastermp-resources.sh",
+    "OverwriteExistingFiles": true,
+    "SkipOnFailure": false
+  },
+  {
     "UpdateStageName": "Serveur FasterMP (archive Linux x64 officielle, sha256 verifie)",
     "UpdateSourcePlatform": "Linux",
     "UpdateSource": "Executable",
     "UpdateSourceData": "/bin/bash",
     "UpdateSourceArgs": "-c \"bash {{$FullRootDir}}fastermp-update.sh {{$FullRootDir}}\"",
+    "SkipOnFailure": false
+  },
+  {
+    "UpdateStageName": "Ressources supplementaires (catalogue fastermp.app / URL)",
+    "UpdateSourcePlatform": "Linux",
+    "UpdateSource": "Executable",
+    "UpdateSourceData": "/bin/bash",
+    "UpdateSourceArgs": "-c \"FMP_RES_FREEROAM='{{InstallFreeroamPack}}' FMP_RES_PHONE='{{InstallPhone}}' FMP_RES_NATIVE='{{InstallNativeMoney}}' FMP_RES_EXTRA='{{ExtraResources}}' bash {{$FullRootDir}}fastermp-resources.sh {{$FullRootDir}}\"",
     "SkipOnFailure": false
   },
   {

@@ -51,6 +51,26 @@ Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
 - **Identité** : `sixm-server.key` et `sixm-server.cert*` dans le dossier de
   l'instance — à ne pas partager ; ils survivent à l'Update.
 
+### Ressources (onglet Ressources)
+
+- Trois cases pour les zips du catalogue `https://fastermp.app/resources` :
+  **freeroam pack** (`jobs`, `race`, `nzphone`), **Multiplayer phone**
+  (`nzphone`), **Native money & jobs** (`jobs`). Le zip est choisi pour la
+  **build du binaire installé** (`fastermp-<nom>-<build>-<rev>.zip` de
+  `https://fastermp.app/downloads/resources/SHA256SUMS.txt`) ; s'il n'existe pas
+  de zip pour cette build, la ressource est signalée et sautée.
+- Un champ **Ressources externes** accepte des URL de zip (avec `|sha256`
+  optionnel), des pages **Releases GitHub** (`https://github.com/<compte>/<depot>/releases` :
+  dernière release, première archive `.zip`, empreinte lue dans l'API GitHub) ou
+  des noms du catalogue. Les ressources externes doivent déclarer leur build
+  minimale dans leur propre README : le template ne peut pas la vérifier.
+- `scripts/v36/fastermp-resources.sh` télécharge, vérifie le SHA-256, extrait et
+  fusionne dans `resources/` (jamais de suppression : `store.json` et fichiers
+  locaux surnuméraires restent). Chaque entrée est tamponnée par empreinte
+  (`<instance>/.amp-ressources/`) : rien n'est retéléchargé ni réécrit tant que
+  l'empreinte ne change pas. Lancé par l'Update **et** au démarrage (pour qu'un
+  changement de case s'applique au Stop/Start suivant).
+
 ## Installation dans AMP
 
 Configuration → Instance Deployment → Add Configuration Repository → `Hellm4nbot/amp-templates:main`,
