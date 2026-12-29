@@ -29,6 +29,18 @@ if [ ! -f "$ROOT/server.toml" ]; then
     "$BIN" init >/dev/null 2>&1 || log "ATTENTION : sixm-server init a echoue"
 fi
 
+# Ressources supplementaires demandees au panneau. Idempotent : tamponnees par
+# empreinte (fastermp-resources.sh), rien n'est retélécharge si rien ne change.
+want=""
+truthy "${FMP_RES_FREEROAM:-}" && want=1
+truthy "${FMP_RES_PHONE:-}" && want=1
+truthy "${FMP_RES_NATIVE:-}" && want=1
+[ -n "${FMP_RES_EXTRA:-}" ] && want=1
+RS="$ROOT/fastermp-resources.sh"
+if [ -n "$want" ] && [ -f "$RS" ]; then
+    bash "$RS" "$ROOT" || log "ATTENTION : installation des ressources en echec (le serveur demarre quand meme)"
+fi
+
 ARGS=(--config=server.toml --no-open-port --bind "0.0.0.0:$PORT")
 
 add() { # add VAR FLAG : ajoute FLAG + valeur de VAR si elle est non vide
