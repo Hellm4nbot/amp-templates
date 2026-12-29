@@ -42,7 +42,7 @@
     "UpdateSourcePlatform": "Linux",
     "UpdateSource": "Executable",
     "UpdateSourceData": "/bin/bash",
-    "UpdateSourceArgs": "-c \"FMP_RES_FREEROAM='{{InstallFreeroamPack}}' FMP_RES_PHONE='{{InstallPhone}}' FMP_RES_NATIVE='{{InstallNativeMoney}}' FMP_RES_EXTRA='{{ExtraResources}}' bash {{$FullRootDir}}fastermp-resources.sh {{$FullRootDir}}\"",
+    "UpdateSourceArgs": "-c \"FMP_RES_FREEROAM='{{InstallFreeroamPack}}' FMP_RES_PHONE='{{InstallPhone}}' FMP_RES_NATIVE='{{InstallNativeMoney}}' FMP_RES_XEL='{{InstallXEL}}' FMP_XEL_LOCALE='{{XelLocale}}' FMP_RES_EXTRA='{{ExtraResources}}' bash {{$FullRootDir}}fastermp-resources.sh {{$FullRootDir}}\"",
     "SkipOnFailure": false
   },
   {

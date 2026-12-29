@@ -59,10 +59,18 @@ Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
   **build du binaire installé** (`fastermp-<nom>-<build>-<rev>.zip` de
   `https://fastermp.app/downloads/resources/SHA256SUMS.txt`) ; s'il n'existe pas
   de zip pour cette build, la ressource est signalée et sautée.
+- Une case **XEL (framework roleplay)** installe `xel-framework/xel`
+  (LGPL-3.0) : 41 ressources `xel_*`, la ville de départ et sa base SQLite
+  dans `data/db/`, désactive `save`/`car`/`peds`/`chat` et lie
+  `xel_ground_1..6` comme `preparer.sh`, sans toucher `server.toml` ; exige la
+  build 197 ou plus. Langue réglable (`fr`/`en`). À la mise à jour, un fichier
+  modifié localement est conservé et la nouvelle version arrive en `.new`
+  (suivi par `.amp-ressources/xel.manifest`).
 - Un champ **Ressources externes** accepte des URL de zip (avec `|sha256`
   optionnel), des pages **Releases GitHub** (`https://github.com/<compte>/<depot>/releases` :
-  dernière release, première archive `.zip`, empreinte lue dans l'API GitHub) ou
-  des noms du catalogue. Les ressources externes doivent déclarer leur build
+  dernière release, première archive `.zip`, empreinte lue dans l'API GitHub), des
+  **dépôts GitHub** (`https://github.com/<compte>/<depot>` : archive du dernier
+  commit, tamponnée par le commit) ou des noms du catalogue. Les ressources externes doivent déclarer leur build
   minimale dans leur propre README : le template ne peut pas la vérifier.
 - `scripts/v36/fastermp-resources.sh` télécharge, vérifie le SHA-256, extrait et
   fusionne dans `resources/` (jamais de suppression : `store.json` et fichiers
