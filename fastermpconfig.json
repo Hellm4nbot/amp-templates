@@ -199,6 +199,25 @@
     }
   },
   {
+    "DisplayName": "Radio des vehicules coupee",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Monde:public:2",
+    "Description": "Coupe la radio d'origine du jeu dans toutes les voitures (--mute-game-radio, build 215+) : pour un serveur dont les scripts diffusent leur propre musique.",
+    "Keywords": "monde,radio,voiture,musique",
+    "FieldName": "MuteGameRadio",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.MuteGameRadio",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
     "DisplayName": "Noms au-dessus des tetes",
     "Category": "FasterMP:stadia_controller",
     "Subcategory": "Monde:public:2",
@@ -270,6 +289,25 @@
     "Placeholder": "6",
     "Required": false,
     "EnumValues": {}
+  },
+  {
+    "DisplayName": "Pas de gestes du jeu",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Monde:public:2",
+    "Description": "Retire les invites de gestes du jeu sur les autres joueurs (bisou, se tenir la main) (--no-gestures, build 215+) : pour les scripts qui mettent les leurs.",
+    "Keywords": "monde,gestes,personnage",
+    "FieldName": "NoGestures",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.NoGestures",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
   },
   {
     "DisplayName": "Coups des pietons",
