@@ -51,7 +51,10 @@ Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
   obligatoire, nom de personnage unique, anticheat (`off`/`log`/`kick`),
   bannissement après kick anticheat (`30m`, `12h`, `7d`…), monde vide, contenu
   adulte, coups des piétons, panne d'essence (moteur coupé réservoir vide),
-  explosions partagées (joueurs / scripts).
+  explosions partagées (joueurs / scripts). Radio des véhicules coupée (`--mute-game-radio`) et
+  gestes du jeu retirés (`--no-gestures`), ajoutés en build 215. Un zip du
+  catalogue fastermp.app sans version pour la build du serveur bascule sur la
+  dernière build publiée ≤ celle du serveur (signalé dans le journal).
 - **Reste de la configuration** : `server.toml`, à éditer dans le gestionnaire de
   fichiers de l'instance (welcome, admins, convars, `[console]`, `[list]`).
 - **Console** : `who`, `invite`, `restart` (30 s d'avertissement), `admin add`.

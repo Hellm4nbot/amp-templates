@@ -277,9 +277,20 @@ while IFS= read -r raw; do
             if [ -n "$BUILD" ]; then
                 line="$(grep -E "[[:space:]]fastermp-${token}-${BUILD}-[^[:space:]]*\.zip$" "$sf" 2>/dev/null | head -1)"
                 if [ -z "$line" ]; then
-                    log "ATTENTION : '$token' n'a pas de zip du catalogue pour la build $BUILD (pas de version compatible publiee) ; saute"
-                    FAIL=1
-                    continue
+                    # Pas de zip pour cette build (le catalogue suit l'editeur avec du retard) :
+                    # prendre le plus recent publie dont la build est <= celle du serveur.
+                    alt="$(grep -E "[[:space:]]fastermp-${token}-[0-9]+-[^[:space:]]*\.zip$" "$sf" 2>/dev/null \
+                        | sed -nE "s/^([0-9a-f]+)[[:space:]]+fastermp-${token}-([0-9]+)-.*/\2 \1/p" \
+                        | awk -v b="$BUILD" '$1+0 <= b+0' | sort -rn | head -1)"
+                    if [ -n "$alt" ]; then
+                        abuild="${alt%% *}"
+                        line="$(grep -E "[[:space:]]fastermp-${token}-${abuild}-[^[:space:]]*\.zip$" "$sf" | head -1)"
+                        log "INFO : pas de zip '$token' pour la build $BUILD ; plus recent publie utilise : build $abuild"
+                    else
+                        log "ATTENTION : '$token' n'a aucun zip du catalogue pour une build <= $BUILD ; saute"
+                        FAIL=1
+                        continue
+                    fi
                 fi
             else
                 line="$(grep -E "[[:space:]]fastermp-${token}-[^[:space:]]*\.zip$" "$sf" 2>/dev/null | head -1)"
