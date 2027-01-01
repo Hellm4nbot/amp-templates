@@ -36,6 +36,7 @@ truthy "${FMP_RES_FREEROAM:-}" && want=1
 truthy "${FMP_RES_PHONE:-}" && want=1
 truthy "${FMP_RES_NATIVE:-}" && want=1
 truthy "${FMP_RES_XEL:-}" && want=1
+truthy "${FMP_RES_SAFETY:-}" && want=1
 [ -n "${FMP_RES_EXTRA:-}" ] && want=1
 RS="$ROOT/fastermp-resources.sh"
 if [ -n "$want" ] && [ -f "$RS" ]; then

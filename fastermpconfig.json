@@ -590,6 +590,25 @@
     }
   },
   {
+    "DisplayName": "Server safety tools",
+    "Category": "FasterMP:stadia_controller",
+    "Subcategory": "Ressources:extension:4",
+    "Description": "Installe le pack optionnel Server safety de fastermp.app (reports de joueurs, revue de cas F3, drapeaux d'incident, actions staff temporisees ; tous les controles sont desactives au depart, aucun ban automatique). Zip du catalogue fastermp-safety-<build>-v1.zip, choisi a la build du serveur ou la plus recente publiee en dessous (218 aujourd'hui).",
+    "Keywords": "ressources,safety,securite,reports,staff,moderation",
+    "FieldName": "InstallSafety",
+    "InputType": "checkbox",
+    "ParamFieldName": "$.InstallSafety",
+    "IncludeInCommandLine": false,
+    "ExcludeFromImport": false,
+    "DefaultValue": "false",
+    "Placeholder": "",
+    "Required": false,
+    "EnumValues": {
+      "True": "true",
+      "False": "false"
+    }
+  },
+  {
     "DisplayName": "Langue de XEL",
     "Category": "FasterMP:stadia_controller",
     "Subcategory": "Ressources:extension:4",

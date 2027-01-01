@@ -6,6 +6,7 @@
 # Variables lues :
 #   FMP_RES_FREEROAM / FMP_RES_PHONE / FMP_RES_NATIVE   true/false : zip du catalogue fastermp.app
 #   FMP_RES_XEL                                          true/false : XEL (framework roleplay, xel-framework/xel)
+#   FMP_RES_SAFETY                                       true/false : Server safety tools (catalogue fastermp.app, safety)
 #   FMP_XEL_LOCALE                                       fr / en : langue de XEL (config.luau de xel_core)
 #   FMP_RES_EXTRA                                        liste (; ou retours a la ligne) d'entrees :
 #        - un nom du catalogue : freeroam-pack, phone, native-money
@@ -49,6 +50,8 @@ truthy "${FMP_RES_NATIVE:-}" && LIST="$LIST
 native-money"
 truthy "${FMP_RES_XEL:-}" && LIST="$LIST
 xel"
+truthy "${FMP_RES_SAFETY:-}" && LIST="$LIST
+safety"
 LIST="$LIST
 ${FMP_RES_EXTRA:-}"
 
