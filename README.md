@@ -86,6 +86,9 @@ Serveur dédié du mod multijoueur **FasterMP** : un seul binaire ELF Linux x64
   build 197 ou plus. Langue réglable (`fr`/`en`). À la mise à jour, un fichier
   modifié localement est conservé et la nouvelle version arrive en `.new`
   (suivi par `.amp-ressources/xel.manifest`).
+- Une case **Server safety tools** installe `fastermp-safety-<build>-v1.zip`
+  (reports de joueurs, revue F3, drapeaux, actions staff ; contrôles
+  désactivés au départ, aucun ban automatique).
 - Un champ **Ressources externes** accepte des URL de zip (avec `|sha256`
   optionnel), des pages **Releases GitHub** (`https://github.com/<compte>/<depot>/releases` :
   dernière release, première archive `.zip`, empreinte lue dans l'API GitHub), des
